@@ -41,14 +41,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           ruby-version: '3.3'
       - name: Build credential-free update bundle
         run: |
           ruby scripts/prepare-discourse-production.rb --upgrade artifacts/release
           tar -czf artifacts/release.tar.gz -C artifacts/release .
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ vars.SVDEX_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
