@@ -18,13 +18,11 @@ Post.transaction do
     post.topic
   end
   support = create_topic.call(help)
-  control = create_topic.call(Category.find(SiteSetting.svdex_listings_category_id))
+  control = create_topic.call(Category.find(SiteSetting.svdex_listings_category_id), { tags: %w[506c] })
   conversation = create_topic.call(discussion)
-  restricted = create_topic.call(Category.find(SiteSetting.svdex_private_offerings_category_id))
-  product = create_topic.call(Category.find(SiteSetting.svdex_products_category_id))
-  presale = create_topic.call(Category.find(SiteSetting.svdex_presales_category_id), { svdex_presale_product_id: product.id })
+  restricted = create_topic.call(Category.find(SiteSetting.svdex_private_offerings_category_id), { tags: %w[506b] })
   event = create_topic.call(Category.find(SiteSetting.svdex_events_category_id))
-  expected_home = [control, conversation, product, presale, event].map(&:id)
+  public_fixture_ids = [control, conversation, event].map(&:id)
   support.update!(pinned_at: Time.now, pinned_globally: true)
   CategoryUser.set_notification_level_for_category(member, CategoryUser.notification_levels[:watching], help.id)
   TopicUser.change(member.id, support.id, notification_level: TopicUser.notification_levels[:watching])
@@ -36,16 +34,16 @@ Post.transaction do
       list = ->(q) { filter == :latest ? q.list_latest : q.list_top_for(:all) }
       global = ids.call(list.call(query.call))
       raise "Feedback leaked into global #{filter}" if global.include?(support.id)
-      raise "Public topics missing from global #{filter}" unless (expected_home - global).empty?
-      raise "Private offering leaked into Home" if !Guardian.new(user).can_see?(restricted) && global.include?(restricted.id)
+      raise "Public topics missing from global #{filter}" unless (public_fixture_ids - global).empty?
+      raise "Private offering leaked into Feed" if !Guardian.new(user).can_see?(restricted) && global.include?(restricted.id)
       category_ids = ids.call(list.call(query.call(category: help.id)))
       raise "Direct Help #{filter} lost support post" unless category_ids.include?(support.id)
-      tag_ids = ids.call(list.call(query.call(tags: [tag.name])))
-      raise "Tag #{filter} lost support post" unless tag_ids.include?(support.id)
-      home_tag_ids = ids.call(list.call(query.call(tags: [tag.name], svdex_home: "1")))
-      raise "Home tag #{filter} included Feedback" if home_tag_ids.include?(support.id)
-      raise "Home tag #{filter} lost matching public topics" unless (expected_home - home_tag_ids).empty?
-      raise "Home tag #{filter} bypassed private permissions" if !Guardian.new(user).can_see?(restricted) && home_tag_ids.include?(restricted.id)
+      feed_tags = ids.call(list.call(query.call(tags: [tag.name], svdex_topics: "1")))
+      raise "Tagged Feed #{filter} included Feedback" if feed_tags.include?(support.id)
+      raise "Tagged Feed #{filter} lost matching public topics" unless (public_fixture_ids - feed_tags).empty?
+      raise "Tagged Feed #{filter} bypassed private permissions" if !Guardian.new(user).can_see?(restricted) && feed_tags.include?(restricted.id)
+      standalone_tag = ids.call(list.call(query.call(tags: [tag.name])))
+      raise "Native tag route lost support post" unless standalone_tag.include?(support.id)
     end
     raise "Direct topic access lost" unless TopicView.new(support.id, user).topic.id == support.id
   end
@@ -59,13 +57,13 @@ Post.transaction do
     raise "Positive control absent from #{path}" unless topic_ids.include?(control.id)
   end
   ["/latest.json", "/top.json?period=all"].each do |path|
-    app.get path, params: {tags: tag.name, svdex_home: "1"}
-    raise "Home tag HTTP #{app.response.status}" unless app.response.status == 200
+    app.get path, params: {tags: tag.name, svdex_topics: "1"}
+    raise "Feed tag HTTP #{app.response.status}" unless app.response.status == 200
     visible_ids = app.response.parsed_body.fetch("topic_list").fetch("topics").map { |topic| topic.fetch("id") }
-    raise "Tagged Home exposed Feedback or private offerings" if (visible_ids & [support.id, restricted.id]).any?
-    raise "Tagged Home lost matching topics" unless (expected_home - visible_ids).empty?
+    raise "Tagged Feed exposed Feedback or private offerings" if (visible_ids & [support.id, restricted.id]).any?
+    raise "Tagged Feed lost matching topics" unless (public_fixture_ids - visible_ids).empty?
   end
-  puts "PASS Home shows products, pre-sales, offerings, events and discussions, including with tag filters; Feedback and private permissions hold"
+  puts "PASS Feed shows offerings, events and discussions, including with tag filters; Feedback and private permissions hold"
   app.get "#{help.url}.json"
   raise "Help directory unavailable" unless app.response.status == 200 && app.response.parsed_body.fetch("topic_list").fetch("topics").any? { |topic| topic["id"] == support.id }
   SearchIndexer.index(support.first_post, force: true)

@@ -53,5 +53,8 @@ lounge = Chat::CategoryChannel.find_by(name: "Lounge")
 if lounge && lounge.open? && !lounge.chatable.read_restricted?
   SiteSetting.svdex_lounge_channel_url = lounge.relative_url
 end
+DiscourseSvdex::LaunchSections.configure!(actor)
 DiscourseTagging.clear_cache!
 puts "Configured marketplace, public/private offering children and visibility/exemption tags. Existing public topics moved through native category APIs; no financial facts or access grants created."
+
+require_relative "configure-interest"

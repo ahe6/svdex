@@ -1,6 +1,11 @@
-import CompaniesRoute from "./companies";
-export default class IndependentFundsRoute extends CompaniesRoute {
-  beforeModel() {}
-  model(params) { return { params: { ...params, kind: "funds", order: ["username", "svdex_aum", "svdex_buy_interest", "svdex_sell_interest"].includes(params.order) ? params.order : "svdex_aum" }, columns: [] }; }
+import IndependentCompaniesRoute from "./independent-companies";
+
+export default class IndependentFundsRoute extends IndependentCompaniesRoute {
+  defaultKind = "funds";
+
+  model(params) {
+    return super.model({ ...params, kind: this.defaultKind, order: params.order || "svdex_aum" });
+  }
+
   titleToken() { return "Funds"; }
 }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,6 +77,14 @@ export async function main(args = process.argv.slice(2)) {
     if (owner && processAlive(owner.pid)) {
       writeFileSync(stopFile, "stop\n", { mode: 0o600 });
       console.log("Requested a graceful stop of this checkout’s local UI watcher.");
+      const deadline = performance.now() + 30_000;
+      while (processAlive(owner.pid) && currentOwner()?.pid === owner.pid) {
+        if (performance.now() >= deadline) {
+          throw new Error("The UI watcher has not stopped yet. Check npm run dev:status before importing or running native checks.");
+        }
+        await delay(100);
+      }
+      console.log("Local UI watcher is stopped.");
     } else console.log("Local UI watcher is stopped.");
     return;
   }

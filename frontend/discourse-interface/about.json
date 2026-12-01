@@ -3,5 +3,9 @@
   "component": true,
   "authors": "SVDEX",
   "about_url": "https://svdex.com",
-  "theme_version": "0.1.0"
+  "theme_version": "0.1.0",
+  "modifiers": {
+    "serialize_topic_excerpts": true,
+    "serialize_topic_op_likes_data": true
+  }
 }

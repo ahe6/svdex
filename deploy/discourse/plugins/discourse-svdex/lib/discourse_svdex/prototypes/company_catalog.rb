@@ -5,18 +5,6 @@ module DiscourseSvdex
     module CompanyCatalog
       FACTS = %w[total_funding_usd last_valuation_usd sector_tag_id company_tag_id stage headquarters_country facts_as_of source_url].freeze
       PROPOSAL_FIELD = "svdex_company_catalog_proposal"
-      def self.setup!
-        CompanyProfiles.ensure_local!
-        c = ActiveRecord::Base.connection
-        return if c.column_exists?(CompanyProfileRecord.table_name, :catalog_key)
-        c.transaction do
-          c.add_column CompanyProfileRecord.table_name, :catalog_key, :string
-          c.add_column CompanyProfileRecord.table_name, :catalog_revision, :string
-          c.add_column CompanyProfileRecord.table_name, :catalog_document, :jsonb
-          c.add_column CompanyProfileRecord.table_name, :catalog_snapshot, :jsonb
-          c.add_index CompanyProfileRecord.table_name, :catalog_key, unique: true
-        end
-      end
       def self.managed?(record)
         record.kind == "companies" && record.respond_to?(:catalog_key) && record.catalog_key.present?
       end

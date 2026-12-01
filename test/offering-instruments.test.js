@@ -34,7 +34,8 @@ test("changing instrument preserves entries while displayed figures match the ch
   assert.equal(instrumentData({...data,instrument_type:"other"}).interest_rate, "8% annually");
 });
 test("composer categories stay in their originating scope without adding unauthorized categories", () => {
-  const settings={svdex_listings_category_id:6,svdex_public_offerings_category_id:117,svdex_private_offerings_category_id:85};
+  const settings={svdex_listings_category_id:6,svdex_public_offerings_category_id:117};
+  const site = { svdex_private_offerings_category_id: 85 };
   const authorized=[{id:6},{id:117},{id:85},{id:5},{id:47},{id:124}];
   assert.equal(composerCategoryScope(117,settings,5),"offerings");
   assert.equal(composerCategoryScope(5,settings,5),"community");
@@ -43,7 +44,7 @@ test("composer categories stay in their originating scope without adding unautho
     assert.equal(composerCategoryScope(117,settings,5,path),"community");
   }
   assert.equal(composerCategoryScope(117,settings,5,"/c/offerings/public-offerings/117"),"offerings");
-  assert.deepEqual(composerCategoryChoices(authorized,"offerings",settings).map(c=>c.id),[117,85]);
-  assert.deepEqual(composerCategoryChoices(authorized,"community",settings).map(c=>c.id),[5,47,124]);
+  assert.deepEqual(composerCategoryChoices(authorized,"offerings",settings,site).map(c=>c.id),[117,85]);
+  assert.deepEqual(composerCategoryChoices(authorized,"community",settings,site).map(c=>c.id),[5,47,124]);
   assert.deepEqual(composerCategoryChoices([{id:117},{id:5}],"offerings",settings).map(c=>c.id),[117]);
 });

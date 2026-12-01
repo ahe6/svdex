@@ -21,8 +21,6 @@ application and its compiler run inside Docker.
 npm run doctor
 npm ci
 npm run setup
-npm start
-npm run status
 ```
 
 The site is at <http://localhost:4080>; captured development mail is at
@@ -36,25 +34,12 @@ theme JS/templates/styles update automatically, without rerunning tests or
 rebuilding Discourse. Stop with Ctrl-C or `npm run dev:stop` before native checks
 or configuration imports. `npm run dev:status` reports whether it is running.
 
-Docker volumes hold the database/uploads; `.data/` holds private local tooling.
-Repeated setup preserves the administrator and existing data. For ordinary code
-edits, use the smaller update commands instead of rerunning setup:
+Use `npm start` for later sessions and `npm run status` to check the containers.
+Docker volumes hold the forum data. For verification, run `npm run check` and
+pick relevant native checks from `npm run check:discourse -- --list`.
 
-```sh
-scripts/discourse-local.sh theme       # Sidebar + Interface components
-npm run build:styles                  # after editing appearance/styles/
-scripts/discourse-local.sh appearance  # builds styles + installs native themes
-npm run check                         # source and package tests
-npm run check:discourse                # real local Discourse workflow checks
-```
-
-Use the equivalent `npm run sync:themes`, `npm run sync:styles` and
-`npm run sync:plugin` commands for everyday updates. For step-by-step editing,
-focused checks and common setup failures, see [your first contribution](docs/first-contribution.md).
-
-Backend changes require copying/reloading the plugin; new plugin client routes
-also need asset compilation. See [maintenance](docs/discourse-maintenance.md)
-and [operations](docs/operations.md). Local commands never deploy the live site.
+See [your first contribution](docs/first-contribution.md) for the editing loop
+and [operations](docs/operations.md) for update commands and troubleshooting.
 
 ## Where things live
 
@@ -68,8 +53,7 @@ and [operations](docs/operations.md). Local commands never deploy the live site.
 
 Start with [contributing](CONTRIBUTING.md) for a first change, or the
 [documentation index](docs/README.md) for product, engineering and deployment.
-The [engineering findings log](docs/engineering-review-2026-11-19.md) tracks
-confirmed problems, completed fixes and the remaining review work.
+The [review backlog](docs/review-backlog.md) tracks open work, decisions and locally verified fixes.
 [Report sensitive security problems privately](SECURITY.md).
 
 GitHub runs lightweight source checks plus a fresh native Discourse build for

@@ -21,7 +21,7 @@ module DiscourseSvdex
       more = params.permit(:name, :username, :order, :asc, *PeopleDirectory::FILTER_KEYS).to_h.merge(page: page + 1, limit: limit)
       choices = PeopleDirectory.filter_options(guardian)
       render_json_dump(directory_items: serialize_data(result.items, DirectoryItemSerializer, attributes: result.active_column_names),
-        meta: { organizations: choices[:organizations], locations: choices[:locations], last_updated_at: result.last_updated_at, total_rows_directory_items: result.total,
+        meta: { organizations: choices[:organizations], roles: choices[:roles], locations: choices[:locations], last_updated_at: result.last_updated_at, total_rows_directory_items: result.total,
           load_more_directory_items: "/people/directory_items.json?#{more.to_query}" })
     rescue DirectoryItemsQuery::GroupNotFound
       raise Discourse::InvalidParameters.new(:group)

@@ -46,6 +46,7 @@ export default class CompanyAdminFields extends Component {
     } catch { if (!this.isDestroying && endpoint === this.endpoint) this.failed = true; }
   }
   @action change(key, event) { this.setValue(key, event.target.value); }
+  @action setAffiliation(event) { this.setValue("svdex_affiliated", event.target.checked); }
   @action setValue(key, value) { this.values = { ...this.values, [key]: value }; this.saved = false; }
   @action async save(event) {
     event.preventDefault();
@@ -89,6 +90,10 @@ export default class CompanyAdminFields extends Component {
               <div class="value"><ComboBox @id="svdex-company-tag" @content={{this.data.companies}} @value={{this.values.company_tag_id}} @onChange={{fn this.setValue "company_tag_id"}} @options={{hash none="svdex.company.none" clearable=true}} /></div>
             </div>
             {{#if this.isFund}}
+              <label class="svdex-filter-checkbox">
+                <input type="checkbox" checked={{this.values.svdex_affiliated}} {{on "change" this.setAffiliation}} />
+                <span>SVDEX-affiliated</span>
+              </label>
               <div class="display-row"><label class="field" for="svdex-fund-size-basis">Fund size basis</label><div class="value"><ComboBox @id="svdex-fund-size-basis" @content={{this.fundSizeBases}} @value={{this.values.fund_size_basis}} @onChange={{fn this.setValue "fund_size_basis"}} @options={{hash none="svdex.company.none" clearable=true}} /></div></div>
             {{else}}
               <div class="display-row"><label class="field" for="svdex-entity-type">Entity type</label><div class="value"><ComboBox @id="svdex-entity-type" @content={{this.entityTypes}} @value={{this.values.entity_type}} @onChange={{fn this.setValue "entity_type"}} @options={{hash none="svdex.company.none" clearable=true}} /></div></div>

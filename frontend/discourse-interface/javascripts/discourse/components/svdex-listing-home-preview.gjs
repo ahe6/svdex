@@ -1,32 +1,33 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { homeOfferFigures } from "../lib/svdex-home-offer-figures";
+import TopicExcerpt from "discourse/components/topic-list/topic-excerpt";
+import { isEventsCategory } from "../lib/svdex-feed-views";
+import { isCategoryListPath } from "../lib/svdex-offering-categories";
+import { EventDescription } from "./svdex-event-list-columns.gjs";
 
 export default class ListingHomePreview extends Component {
-  @service site;
+  @service router;
+  @service siteSettings;
+
   get topic() { return this.args.outletArgs.topic; }
-  get data() { return this.topic.svdex_listing || this.topic.svdex_presale || this.topic.svdex_product; }
-  get visible() { return Boolean(this.data); }
-  get summary() {
-    // Pinned topics can already have core's excerpt; do not print it twice.
-    return this.args.outletArgs.expandPinned && this.topic.hasExcerpt ? "" : this.data?.summary?.trim();
+  get event() {
+    const category = this.topic.category;
+    return isEventsCategory(category, this.siteSettings) && isCategoryListPath(category, this.router.currentURL.split("?")[0]);
   }
-  get details() {
-    // Desktop already shows the key figures in its financial column. Mobile
-    // has no such column, so repeat only those same key figures as plain text.
-    if (!this.site.mobileView || !this.data || this.topic.svdex_product) return "";
-    return homeOfferFigures(this.data).map(({ label, value }) => `${label}: ${value}`).join(", ");
-  }
+  get data() { return this.topic.svdex_listing; }
+  get summary() { return this.data?.summary?.trim(); }
+  get visible() { return !this.topic.isPrivateMessage && !(this.args.outletArgs.expandPinned && this.topic.hasExcerpt); }
 
   <template>
-    {{#if this.visible}}
+    {{#if this.event}}
+      <EventDescription @topic={{this.topic}} />
+    {{else if this.visible}}
       {{#if this.summary}}
         <a class="topic-excerpt svdex-home-listing-preview" href={{this.topic.url}}>
           <span class="svdex-home-listing-summary" title={{this.summary}}>{{this.summary}}</span>
-          {{#if this.details}}<br /><span class="svdex-home-listing-secondary" title={{this.details}}>{{this.details}}</span>{{/if}}
         </a>
-      {{else if this.details}}
-        <a class="topic-excerpt svdex-home-listing-preview svdex-home-listing-secondary" href={{this.topic.url}} title={{this.details}}>{{this.details}}</a>
+      {{else}}
+        <TopicExcerpt @topic={{this.topic}} />
       {{/if}}
     {{/if}}
   </template>

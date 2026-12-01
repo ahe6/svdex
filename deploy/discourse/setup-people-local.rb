@@ -27,8 +27,12 @@ fields = UserField.where(external_type: DiscourseSvdex::PeopleDirectory::FIELD_T
   "maya-chen" => ["Partner", "Financial infrastructure", "San Francisco, US", "svdex-fund-i", "Former engineer at Northstar Instruments."],
   "daniel-park" => ["Founder", "Private markets", "New York, US", "svdex-company", "Computer science student at Westbridge University."],
 }.each do |username, (role, focus, location, organization_username, background)|
+  past = {
+    "maya-chen" => ["Northstar Instruments", "Harbor Financial Technology Research Group", "Cedarline Systems", "East Bay Engineering Collaborative"],
+    "daniel-park" => ["Bluewater Data Cooperative", "Cedarline Systems"],
+  }.fetch(username)
   user = people.users.find_by!(username: username)
-  { "role" => role, "focus" => focus, "background" => background }.each do |key, value|
+  { "role" => role, "focus" => focus, "background" => background, "past_affiliations" => past.join("\n") }.each do |key, value|
     user.custom_fields["#{User::USER_FIELD_PREFIX}#{fields.fetch(key).id}"] ||= value
   end
   user.save_custom_fields

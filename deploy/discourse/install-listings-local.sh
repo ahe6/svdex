@@ -14,8 +14,6 @@ docker exec -u discourse "$container" bash -lc 'cd /var/www/discourse && bundle 
 docker exec -u discourse "$container" bash -lc 'cd /var/www/discourse && SKIP_EMBER_CLI_COMPILE=1 DONT_PRECOMPILE_CSS=1 bundle exec rake assets:precompile'
 docker cp deploy/discourse/setup-listings-category.rb "$container:/tmp/svdex-listings-category.rb"
 docker exec -u discourse "$container" bash -lc 'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-listings-category.rb'
-docker cp deploy/discourse/remove-listing-status-tags.rb "$container:/tmp/svdex-remove-status-tags.rb"
-docker exec -u discourse "$container" bash -lc 'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-remove-status-tags.rb'
 docker cp deploy/discourse/setup-listing-tag-groups.rb "$container:/tmp/svdex-setup-tag-groups.rb"
 docker exec -u discourse "$container" bash -lc 'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-setup-tag-groups.rb'
 docker cp deploy/discourse/setup-category-descriptions.rb "$container:/tmp/svdex-category-descriptions.rb"

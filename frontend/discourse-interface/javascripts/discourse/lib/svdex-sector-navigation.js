@@ -1,14 +1,13 @@
 export function isOverviewDirectory(routeName) {
-  return /^discovery\.(overview|discussion-forums)(?:\.|$)/.test(routeName || "");
+  return /^discovery\.overview(?:\.|$)/.test(routeName || "");
 }
 
-export function usesSectorFilter(category, tag, routeName, settings) {
+export function usesSectorFilter(category, routeName) {
   if (isOverviewDirectory(routeName) || routeName?.startsWith("chat")) return false;
-  return category?.slug === "discussion" ||
-    (!category && !tag && /^discovery\.(latest|top|overview)(?:\.|$)/.test(routeName || ""));
+  return category?.slug === "discussion" && !category.parent_category_id;
 }
 
-export function sectorDestination({ url, category, mainTag, sectorNames, value, home }) {
+export function sectorDestination({ url, category, mainTag, sectorNames, value }) {
   const current = new URL(url, "https://svdex.invalid");
   const params = current.searchParams;
   const sectors = new Set(sectorNames);
@@ -22,11 +21,7 @@ export function sectorDestination({ url, category, mainTag, sectorNames, value, 
     params.set("match_all_tags", "true");
   }
   let path = current.pathname;
-  if (home) {
-    path = current.pathname === "/top" ? "/top" : "/latest";
-    if (unique.length) params.set("svdex_home", "1");
-    else params.delete("svdex_home");
-  } else if (category && mainTag && sectors.has(mainTag)) {
+  if (category && mainTag && sectors.has(mainTag)) {
     const mode = current.pathname.match(/\/l\/(latest|top|new|unread|unseen|hot|posted)$/)?.[0] || "";
     path = `${category.url}${mode}`;
   }

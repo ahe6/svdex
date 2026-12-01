@@ -54,83 +54,28 @@ unreviewed submissions for investigation. Its totals are not public verified tot
 
 ## Member flow
 
-Interest remains a signed-in site form. It can save an unverified amount privately.
-The form shows the owner's capacity status and, after saving an uncovered amount,
-offers Request verification when document intake is ready. This creates a native
-private review thread addressed to the configured staff contact, with the saved
-amount and company/fund context. Its first post explains the relevant documents,
-native reply attachment button and redaction. Buying requests ask for dated
-bank/brokerage evidence; selling requests ask for ownership and authority evidence.
-It does not verify funds, publish the record or create a public document. Staff
-follow up through ordinary native replies. No separate form or file table is added.
+Members can edit or withdraw eligible records in Private submissions on the
+Private deals page. Members can save interest privately. The former document
+intake and private-message request flow has been retired. Existing reviews stay
+available to staff, and the same consent and capacity rules apply to any
+enabled public aggregate totals.
 
-The intake follows the native fixed-recipient membership-request pattern, with
-ownership/access checks and a five-per-day per-account rate limit. New active
-accounts can request review without gaining general private-message privileges.
-Suspended accounts cannot use that intake. Native staff correspondence handles
-follow-up. My Bids retains edits and withdrawals and labels current uncovered
-indications Unverified.
-
-## Protected attachments: activation required
-
-**Current local storage is not ready for financial documents.** It uses local
-uploads, Secure Uploads is disabled and PDF is not an allowed extension. No real
-documents were received. Subsequent staging storage configuration and probe
-results are recorded in [Secure uploads](secure-uploads.md); production is unchanged.
-
-The request endpoint refuses to start document intake, and the member modal hides
-Request verification, unless all of these conditions hold:
-
-- `svdex_interest_document_uploads_enabled` is explicitly enabled (default false).
-- Native `SiteSetting.Upload.enable_s3_uploads` and `secure_uploads` are enabled.
-- `secure_uploads_allow_embed_images_in_emails` is disabled, so statement images
-  are not copied into outgoing notification emails.
-- `authorized_extensions` includes `pdf`.
-- The backend draft-upload ownership guard is installed.
-
-The admin review panel reports when intake is closed. Staff can still record a
-manual review from another private channel. Saving/withdrawing interest and public
-verification qualification do not depend on document intake being enabled.
-
-Activation is an operations change, not a theme update:
-
-1. Configure native S3 upload storage, using a dedicated uploads bucket rather
-   than the private backups/release bucket. Follow the pinned Discourse version's
-   [Secure Uploads instructions](https://meta.discourse.org/t/secure-uploads/140017),
-   including object ACLs, absence of an overriding public-read bucket policy and
-   migration of existing uploads. Do not blindly change existing bucket access.
-2. Enable Secure Uploads and disable embedding secure images in email. Add `pdf`
-   to the existing allowed extensions without removing image types. Confirm native
-   upload limits are suitable and new members can attach a PDF in their review PM.
-3. With harmless PDF/image files only, test the complete native composer upload
-   and reply flow as a new member. The submitter and recipient must be able to read
-   the file; a guest and an unrelated signed-in user must not. Test the Discourse
-   secure URL and the unsigned S3 object URL, not just access to the conversation.
-   Confirm notifications contain no document bytes. Check public logos still work.
-4. Check uploads-inclusive encrypted backups and restore of the protected objects.
-   Use an isolated staging bucket and synthetic files; do not copy live financial
-   evidence into contributor development environments.
-5. Update the published privacy notice to describe this document collection and
-   agree on retention. The current notice discourages sensitive-document storage;
-   this implementation does not silently revise or publish that notice. Deleting
-   an attachment from a post is not proof it has disappeared from backups, storage
-   versions, mail or other recipients' copies. No automatic purge is promised.
-6. Only after those checks, enable `svdex_interest_document_uploads_enabled`.
-   Re-test a new request on the target installation before accepting real files.
-
-Settings are a readiness gate, not proof of correct bucket permissions. Keep the
-explicit intake flag off until the real upload/download tests pass. Never disable
-Secure Uploads to work around attachment failures on a site holding private files.
-These messages remain native staff correspondence even though the social Messages
-sidebar opens Chat. General private-message privileges are not broadened.
+On a public company-board bid or ask, members can choose to show a tier alongside
+their name. A bid uses the member’s buying capacity. An ask uses a review for
+that company’s holding. The badge displays a rounded-down threshold such as
+`$500K+ verified`. Exact review amounts and evidence stay private. Each post
+opts in separately. Closing the post or expiring, revoking, or replacing its
+review removes the badge from the board.
 
 ## Validation
 
 The native verification check covers private staff-only history, exact limits,
 unverified saves, one-cent over-limit exclusion, consent, owner isolation,
-new-account intake, company/fund scope, typed-ID collisions, replacement, expiry,
-revocation and public response redaction. Public-interest fixtures receive explicit
-transaction-only reviews; local setup creates no fabricated persistent reviews.
+retired member intake, company/fund scope, typed-ID collisions, replacement, expiry,
+revocation and public response redaction. Automated checks roll back fixture
+reviews. The manually run `setup-browse-content-local.rb` can also create
+persistent synthetic reviews for its own reserved example accounts on
+localhost:4080. Installation and release scripts do not run it.
 
 Local validation on 2026-11-19: all 56 source tests passed, together with the
 interest-verification, public-interest, independent-company, marketplace-flows,

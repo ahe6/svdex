@@ -4,7 +4,12 @@ module DiscourseSvdex
   class ListingsController < ::ApplicationController
     skip_before_action :check_xhr
     requires_plugin PLUGIN_NAME
-    requires_login only: [:saved]
+    requires_login only: %i[saved owned]
+
+    def owned
+      response.headers["Cache-Control"] = "private, no-store"
+      render "default/empty"
+    end
 
     def index
       category = Category.find_by(id: SiteSetting.svdex_listings_category_id)
@@ -33,6 +38,11 @@ module DiscourseSvdex
 
     def saved
       redirect_to "/u/#{current_user.username_lower}/activity/bookmarks", status: :found
+    end
+
+    def previews
+      response.headers["Cache-Control"] = "private, no-store"
+      render_json_dump(offerings: DealVisibility.listing_previews(guardian))
     end
 
     def show

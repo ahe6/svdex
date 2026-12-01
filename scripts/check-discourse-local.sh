@@ -8,6 +8,7 @@ checks=(
   verify-companies-local
   verify-independent-company-local
   verify-independent-entities-local
+  verify-profile-cutover-local
   verify-public-catalog-local
   verify-catalog-proposals-local
   verify-company-catalog-local
@@ -19,8 +20,6 @@ checks=(
   verify-company-financials-local
   verify-organization-metadata-local
   verify-listings-local
-  verify-presales-local
-  verify-products-local
   verify-listing-financial-fields-local
   verify-listing-valuation-local
   verify-company-search-local
@@ -30,11 +29,11 @@ checks=(
   verify-help-feeds-local
   verify-private-offerings-local
   verify-events-local
+  verify-launch-sections-local
   verify-feed-views-local
   verify-production-configuration-local
   verify-site-pages-local
   verify-interface-theme-local
-  verify-native-workflows-local
   verify-native-company-fields-local
   verify-marketplace-flows-local
   verify-offering-structure-local
@@ -43,7 +42,6 @@ checks=(
   verify-secure-drafts-local
   verify-public-interest-local
   verify-offering-bids-local
-  verify-my-interest-local
   verify-production-smoke-local
 )
 # Resolve a bounded set before touching Docker. Full CI/release runs pass no args.
@@ -74,16 +72,11 @@ printf 'Running %s of %s native checks.\n' "${#selected[@]}" "${#checks[@]}"
 docker exec "$container" bash -lc 'test "$(printenv DISCOURSE_HOSTNAME)" = localhost && test "$(printenv DISCOURSE_PORT)" = 4080'
 docker cp deploy/discourse/verify-production.rb "$container:/tmp/svdex-production-smoke.rb"
 docker cp deploy/discourse/configure-discoveries.rb "$container:/tmp/configure-discoveries.rb"
-docker cp deploy/discourse/configure-presales.rb "$container:/tmp/configure-presales.rb"
-docker cp deploy/discourse/configure-products.rb "$container:/tmp/configure-products.rb"
 docker cp deploy/discourse/configure-people.rb "$container:/tmp/configure-people.rb"
 docker cp deploy/discourse/native-defaults.rb "$container:/tmp/native-defaults.rb"
 docker cp deploy/discourse/configure-upgrade-production.rb "$container:/tmp/configure-upgrade-production.rb"
 docker cp deploy/discourse/site-pages/. "$container:/tmp/svdex-site-pages/"
 docker cp deploy/discourse/apply-site-pages.rb "$container:/tmp/apply-site-pages.rb"
-docker cp deploy/discourse/native-workflow-check-helper.rb "$container:/tmp/native-workflow-check-helper.rb"
-docker exec "$container" mkdir -p /tmp/svdex-prototypes
-docker cp deploy/discourse/prototypes/private-access-workflow.rb "$container:/tmp/svdex-prototypes/private-access-workflow.rb"
 docker cp deploy/discourse/upstream-contracts.json "$container:/tmp/svdex-upstream-contracts.json"
 docker exec "$container" mkdir -p /tmp/svdex-company-catalog-input
 docker cp directory/companies/. "$container:/tmp/svdex-company-catalog-input/"

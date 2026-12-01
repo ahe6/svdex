@@ -86,17 +86,32 @@ ActiveRecord::Base.transaction do
   discussion = Category.find_by!(slug: "discussion")
   offering_category = Category.find(SiteSetting.svdex_public_offerings_category_id)
   intro = PostCreator.create!(staff_user, title: "New research organization #{SecureRandom.hex(4)}", raw: "An approved organization introduction for community discussion.", category: introductions.id, skip_validations: true, skip_jobs: true).topic
-  conversation = PostCreator.create!(staff_user, title: "Research discussion #{SecureRandom.hex(4)}", raw: "Independent community research conversation remains in Discussions.", category: discussion.id, skip_validations: true, skip_jobs: true).topic
-  offering = PostCreator.create!(staff_user, title: "Research offering #{SecureRandom.hex(4)}", raw: "Offering topic for checking feed scope and moderation behavior.", category: offering_category.id, skip_validations: true, skip_jobs: true).topic
+  conversation = PostCreator.create!(staff_user, title: "Research discussion #{SecureRandom.hex(4)}", raw: "Independent community research conversation remains in Discussion.", category: discussion.id, skip_validations: true, skip_jobs: true).topic
+  offering = PostCreator.create!(staff_user, title: "Research offering #{SecureRandom.hex(4)}", raw: "Offering topic for checking feed scope and moderation behavior.", category: offering_category.id, tags: %w[506c], skip_validations: true, skip_jobs: true).topic
   [intro, conversation, offering].each { |topic| TopTopic.create!(topic: topic, all_score: 100_000, daily_score: 100_000) }
   [nil, first, staff_user].each do |viewer|
     query = TopicQuery.new(viewer, per_page: 100)
     [query.list_latest, query.list_top_for(:all)].each do |list|
       ids = list.topics.map(&:id)
-      assert_market!(ids.include?(intro.id) && ids.include?(offering.id) && !ids.include?(conversation.id) && !ids.include?(introductions.topic_id), "Home Latest/Top allowlist runs before pagination for #{viewer&.admin? ? 'staff' : viewer ? 'members' : 'guests'}")
+      assert_market!(ids.include?(intro.id) && ids.include?(offering.id) && ids.include?(conversation.id) && !ids.include?(introductions.topic_id), "Home Latest/Top includes updates, offerings and discussion but excludes category descriptions for #{viewer&.admin? ? 'staff' : viewer ? 'members' : 'guests'}")
     end
   end
-  assert_market!(TopicQuery.new(nil, category: discussion.id).list_latest.topics.map(&:id).include?(conversation.id), "Discussions remain available in native category browsing")
+  assert_market!(TopicQuery.new(nil, category: discussion.id).list_latest.topics.map(&:id).include?(conversation.id), "Discussion remains available at its existing category URL")
+
+
+  interest = Category.find_by!(slug: "interest", parent_category_id: nil)
+  assert_market!(discussion.name == "Discussion" && !interest.read_restricted? && second.guardian.can_create_topic_on_category?(interest),
+    "Discussion keeps its category and signed-in members can post in public Interest")
+  interest_topic = PostCreator.create!(second, title: "Sell interest in a company #{SecureRandom.hex(4)}",
+    raw: "I would like to discuss selling an existing position in this company.", category: interest.id, tags: ["sell-interest"], skip_jobs: true).topic
+  assert_market!(Guardian.new.can_see?(interest_topic) && interest_topic.tags.pluck(:name) == ["sell-interest"],
+    "Interest topics are public and carry their direction without verification")
+  assert_market!(!DiscourseTagging.tag_topic_by_names(interest_topic, second.guardian, %w[sell-interest verified]),
+    "A member cannot apply the verified tag")
+  interest_topic.reload
+  assert_market!(DiscourseTagging.tag_topic_by_names(interest_topic, staff_user.guardian, %w[sell-interest verified]) &&
+    interest_topic.tags.reload.pluck(:name).sort == %w[sell-interest verified],
+    "Staff can add the verified tag alongside the direction")
 
   org = User.find_by!(username: "svdex-company")
   # Keep this arithmetic scenario independent of local visual fixtures.
@@ -105,10 +120,15 @@ ActiveRecord::Base.transaction do
   path = "/listings/interests/#{org.id}"
   payload = ->(amount, market = "either", more = {}) { { interest: { amount: amount, market: market, currency: "USD", confirmation: "nonbinding" }.merge(more) } }
   a.put "#{path}/buy.json", params: payload.call("100.25"), headers: a_headers
+  assert_market!(a.response.status == 403, "the legacy endpoint cannot create private interest")
+  historical = { organization: org, side: "buy", market: "either", amount_cents: 2500, currency: "USD", expires_at: 30.days.from_now }
+  DiscourseSvdex::InterestIndication.create!(historical.merge(user: first))
+  a.put "#{path}/buy.json", params: payload.call("100.25"), headers: a_headers
   assert_market!(a.response.status == 200 && DiscourseSvdex::InterestIndication.find_by!(user: first, organization: org, side: "buy").amount_cents == 10025, "private nonbinding interest records exact USD cents without an open offering")
   row_id = DiscourseSvdex::InterestIndication.find_by!(user: first, organization: org, side: "buy").id
   a.put "#{path}/buy.json", params: payload.call("150.00"), headers: a_headers
   assert_market!(a.response.status == 200 && DiscourseSvdex::InterestIndication.where(user: first, organization: org, side: "buy").pluck(:id) == [row_id], "revisions replace the canonical entity-side record instead of double-counting")
+  DiscourseSvdex::InterestIndication.create!(historical.merge(user: second))
   b.put "#{path}/buy.json", params: payload.call("50.00"), headers: b_headers
   staff.get "#{path}.json"
   assert_market!(staff.response.status == 200 && staff.response.parsed_body.dig("totals", "buy") == 20000, "staff preview totals derive from actual current records")
@@ -117,7 +137,10 @@ ActiveRecord::Base.transaction do
   guest.get "#{path}.json"
   assert_market!(guest.response.status == 403, "guest requests cannot read investor records")
   a.put "#{path}/sell.json", params: payload.call("25.00", "primary"), headers: a_headers
-  assert_market!(a.response.status == 400 && !DiscourseSvdex::InterestIndication.exists?(user: first, organization: org, side: "sell"), "sell interest must explicitly represent secondary sales")
+  assert_market!(a.response.status == 403 && !DiscourseSvdex::InterestIndication.exists?(user: first, organization: org, side: "sell"), "the legacy endpoint cannot create private sell interest")
+  DiscourseSvdex::InterestIndication.create!(historical.merge(user: first, side: "sell", market: "secondary"))
+  a.put "#{path}/sell.json", params: payload.call("25.00", "primary"), headers: a_headers
+  assert_market!(a.response.status == 400, "saved sell interest must explicitly represent secondary sales")
   a.put "#{path}/sell.json", params: payload.call("25.00", "secondary"), headers: a_headers
   assert_market!(a.response.status == 200, "secondary sell interest stays separate from buy interest")
   %w[-1 1.001 NaN 1e9].each do |amount|
@@ -131,6 +154,7 @@ ActiveRecord::Base.transaction do
   DiscourseSvdex::InterestIndication.find_by!(user: second, organization: org, side: "buy").update!(expires_at: 1.minute.ago)
   staff.get "#{path}.json"
   assert_market!(staff.response.parsed_body.dig("totals", "buy") == 0 && staff.response.parsed_body.dig("totals", "sell") == 2500, "withdrawn and expired interest contributes zero while buy and sell remain separate")
+  DiscourseSvdex::InterestIndication.create!(historical.merge(user: second, organization: other_org))
   b.put "/listings/interests/#{other_org.id}/buy.json", params: payload.call("1000"), headers: b_headers
   staff.get "/listings/company-directory.json", params: { order: "svdex_buy_interest", limit: 1 }
   assert_market!(staff.response.status == 200 && staff.response.parsed_body.fetch("directory_items").first.fetch("id") == other_org.id, "numeric interest ordering happens on the server before pagination")
@@ -141,7 +165,7 @@ ActiveRecord::Base.transaction do
     assert_market!(viewer.response.status == 200 && viewer.response.parsed_body.fetch("directory_items").none? { |r| r.fetch("user").fetch("svdex_company", {}).key?("interest_totals") }, "public/member directories do not expose staff interest totals")
   end
   # An offering link replaces the entity-level indication, never a second sum.
-  linked = PostCreator.create!(staff_user, title: "Private opportunity #{SecureRandom.hex(4)}", raw: "Restricted investment context used for permission checks only.", category: SiteSetting.svdex_private_offerings_category_id, tags: ["svdex", "finance"], skip_validations: true, skip_jobs: true).topic
+  linked = PostCreator.create!(staff_user, title: "Private opportunity #{SecureRandom.hex(4)}", raw: "Restricted investment context used for permission checks only.", category: SiteSetting.svdex_private_offerings_category_id, tags: %w[svdex finance 506b], skip_validations: true, skip_jobs: true).topic
   a.put "#{path}/buy.json", params: payload.call("400", "primary", topic_id: linked.id), headers: a_headers
   assert_market!(a.response.status == 404, "an investor cannot attach interest to an inaccessible private opportunity")
   private_group.add(first)

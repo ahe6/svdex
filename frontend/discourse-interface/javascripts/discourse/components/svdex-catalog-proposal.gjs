@@ -9,7 +9,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 
 const repository = "https://github.com/ahe6/svdex";
-const entities = { companies: "company", funds: "fund", people: "person", products: "product", securities: "security" };
+const entities = { companies: "company", funds: "fund", people: "person", securities: "security" };
 
 function blankDocument(kind) {
   const entry = { schema_version: 1, id: "", name: "", summary: "" };
@@ -18,8 +18,7 @@ function blankDocument(kind) {
     return { ...entry, company_tag: null, sector: null, stage: null, location: null,
       financials: { total_funding_usd: null, last_valuation_usd: null, as_of: null, source_url: null }, sources };
   }
-  const facts = kind === "products" ? { description: "", status: "launched", company_tag: null } :
-    kind === "securities" ? { description: "", instrument_type: "", topic_id: null } : {};
+  const facts = kind === "securities" ? { description: "", instrument_type: "", topic_id: null } : {};
   return { ...entry, tag: kind === "securities" ? null : "", sector: null, location: null, facts, sources };
 }
 
@@ -30,7 +29,7 @@ export function githubEditor(kind, id) {
   return `${repository}/new/main/${folder}?${template}`;
 }
 
-export function openCatalogProposal({ currentUser, site, modal }, kind, id) {
+function openCatalogProposal({ currentUser, site, modal }, kind, id) {
   if (currentUser && site.svdex_catalog_proposals_available) {
     return modal.show(CatalogProposal, { model: { kind, id } });
   }
@@ -136,13 +135,12 @@ export default class CatalogProposalAction extends Component {
 export class CatalogTopicProposalAction extends Component {
   static shouldRender({ post }) {
     return post.post_number === 1 && !post.hidden && !post.deleted_at &&
-      Boolean(post.topic?.svdex_catalog_product_id || post.topic?.svdex_catalog_security_id);
+      Boolean(post.topic?.svdex_catalog_security_id);
   }
 
-  get kind() { return this.args.post.topic.svdex_catalog_security_id ? "securities" : "products"; }
-  get id() { return this.args.post.topic.svdex_catalog_security_id || this.args.post.topic.svdex_catalog_product_id; }
+  get id() { return this.args.post.topic.svdex_catalog_security_id; }
 
   <template>
-    <CatalogProposalAction @kind={{this.kind}} @id={{this.id}} ...attributes />
+    <CatalogProposalAction @kind="securities" @id={{this.id}} ...attributes />
   </template>
 }

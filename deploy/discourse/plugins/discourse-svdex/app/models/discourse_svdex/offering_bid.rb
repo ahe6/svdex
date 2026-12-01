@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 module DiscourseSvdex
+  # Archived storage used by upgrade reconciliation and its fixtures.
   class OfferingBid < ActiveRecord::Base
     self.table_name = "svdex_offering_bids"
     belongs_to :user

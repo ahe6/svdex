@@ -5,21 +5,22 @@
     .username-wrapper { display: none; }
     .name-wrapper .name { font-weight: bold; }
   }
-  :is(.directory-table__value, .directory-table__value--user-field) a {
-    color: inherit;
-    &:hover { color: var(--tertiary); text-decoration: underline; }
-  }
   .svdex-company-summary {
     flex-basis: 100%;
     contain: inline-size;
     min-width: 0;
-    color: var(--primary-medium);
+    color: var(--primary-high);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     white-space: normal;
   }
+}
+
+:is(.svdex-companies-page, .svdex-people-page) :is(.directory-table__value, .directory-table__value--user-field) :is(a, .svdex-person-estimate) {
+  color: inherit;
+  &:hover { color: var(--tertiary); text-decoration: underline; }
 }
 // Keep native table typography; the wider identity track also holds the summary.
 @container directory-table (min-width: 47em) {
@@ -32,24 +33,8 @@
   }
 }
 
-// Category badges beside topic metadata read like the neighboring tag labels.
-:is(.topic-list-item, .latest-topic-list-item, #topic-title, .extra-info-wrapper, .fps-result .search-category) .badge-category__name { text-transform: lowercase; }
-.svdex-category-short { display: none; }
-:is(.topic-list-item, .latest-topic-list-item, #topic-title, .extra-info-wrapper, .fps-result .search-category) .badge-category__name {
-  .svdex-category-full { display: none; }
-  .svdex-category-short { display: inline; }
-}
-
-.svdex-companies-page .svdex-directory-interest-action {
-  --svdex-interest-action-text: light-dark(var(--tertiary-high), var(--tertiary));
-  --d-button-default-bg-color: transparent;
-  --d-button-default-bg-color--hover: var(--d-hover);
-  --d-button-default-text-color: var(--svdex-interest-action-text);
-  --d-button-default-text-color--hover: var(--svdex-interest-action-text);
-  --d-button-default-icon-color: var(--svdex-interest-action-text);
-  --d-button-default-icon-color--hover: var(--svdex-interest-action-text);
-  --d-button-default-border: 1px solid var(--tertiary);
-  --d-button-default-border--hover: var(--d-button-default-border);
+.mobile-view :is(.svdex-companies-table, .svdex-people-table) .directory-table__label {
+  color: var(--primary-high);
 }
 
 // Native inline-form children reserve 0.5em individually for wrapped rows.
@@ -78,66 +63,16 @@
 .svdex-people-filter-control { display: inline-flex; }
 .mobile-view :is(.svdex-companies-page, .svdex-people-page) .period-controls h2 { font-size: var(--font-up-1); line-height: var(--line-height-large); }
 
-// Use native heading typography and ComboBox controls for company navigation.
-.svdex-companies-page {
-  .svdex-company-directory-tools {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  .svdex-company-sort-control {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    .select-kit { min-width: 15em; }
-  }
-}
-// Keep native search, filter and create buttons on one mobile toolbar row.
-.mobile-view .svdex-companies-page .svdex-company-directory-tools {
-  width: 100%;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  .inline-form { flex: 1; min-width: 0; width: auto; }
-  .svdex-company-application { flex-shrink: 0; white-space: nowrap; }
-}
 // Offerings retains core's compact mobile create action with a specific name
 // for screen readers, rather than making its label consume the toolbar.
 .mobile-view #create-topic .d-button-label { display: none; }
 .category-discussion .category-breadcrumb > li:has(> .category-drop) { display: none; }
-// Keep a single native scrollbar beneath company/fund tables. Touch and
-// trackpad scrolling remain available; mobile cards need no duplicate bar.
+// Keep a single native scrollbar beneath desktop company/fund tables.
 .svdex-companies-page .svdex-companies-grid .horizontal-scroll-sync__top-scroll { display: none; }
 
-// Native header typography, with the filter controls in Discourse's own menu.
-:is(.svdex-companies-page, .svdex-people-table, .svdex-product-directory) .svdex-company-column-trigger {
-  padding: 0;
-  min-height: 0;
-  font: inherit;
-  color: inherit;
-  &.--filtered { color: var(--tertiary); }
-  .d-icon { font-size: var(--font-down-2); }
-}
 .svdex-company-column-options { max-height: 24em; overflow-y: auto; }
 .svdex-company-choice-mark { width: var(--d-sidebar-section-link-prefix-width); flex-shrink: 0; }
-.svdex-company-filter-fields {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-  label { margin: 0; }
-  .select-kit { width: 100%; }
-}
-.svdex-company-filters-modal .svdex-company-sort-control {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
 .svdex-company-search-modal input { width: 100%; margin: 0; }
-.svdex-company-mobile-controls { display: flex; gap: var(--space-2); }
 .mobile-view .svdex-companies-page .directory-controls .inline-form {
   display: flex;
   width: auto;
@@ -158,10 +93,7 @@
     overflow: hidden;
   }
   > br { display: none; }
-  > .svdex-home-listing-secondary { display: block; }
 }
-// A topic header, like its feed row, needs only the native category color cue.
-#topic-title .topic-category:has(> .badge-category__wrapper) .svdex-tag-marker { display: none; }
 
 .svdex-organization-reference { display: block; white-space: normal; }
 .svdex-organization-reference__role { color: var(--primary-medium); }
@@ -210,7 +142,105 @@
   }
 }
 
-// People shares native responsive directory rows, type and mobile leaders.
+.mobile-view .svdex-companies-table:not(.svdex-company-screener) {
+  .svdex-organization-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+
+    > .directory-table__cell:first-child {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-inline-size: 0;
+      padding: 0;
+    }
+
+    .user-info { align-items: flex-start; }
+    .user-info .name-line {
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      :is(.name-wrapper, .username-wrapper .username) {
+        white-space: normal;
+      }
+    }
+    .svdex-company-profile-identity {
+      .name-line { display: block; }
+      .name-wrapper {
+        display: flex;
+        align-items: center;
+        min-block-size: 2rem;
+      }
+    }
+  }
+
+  .svdex-directory-fact {
+    grid-area: auto;
+    display: flex;
+    align-items: baseline;
+    align-self: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: 0;
+    order: 0;
+    overflow-wrap: anywhere;
+
+    .directory-table__label {
+      min-inline-size: 0;
+      padding: 0;
+      display: flex;
+      align-self: baseline;
+      flex: 1 1 auto;
+      gap: var(--space-1);
+      overflow: visible;
+      font-size: var(--font-down-1);
+      white-space: normal;
+      span {
+        margin: 0;
+        overflow: visible;
+        white-space: normal;
+      }
+      &::after {
+        content: "";
+        flex: 1 1 0;
+        align-self: end;
+        margin-block-end: .32em;
+        border-block-end: 1px dotted var(--primary-low-mid);
+      }
+    }
+    .directory-table__value--user-field {
+      flex: 0 0 auto;
+      align-self: baseline;
+      max-inline-size: 54%;
+      font-size: var(--font-down-1);
+      text-align: end;
+    }
+    .svdex-organization-reference { max-inline-size: 100%; white-space: normal; }
+  }
+
+  .svdex-organization-row:not(.is-expanded) .svdex-directory-fact:not(:is(
+    .svdex-directory-fact--sector, .svdex-directory-fact--strategy,
+    .svdex-directory-fact--people, .svdex-directory-fact--valuation,
+    .svdex-directory-fact--aum, .svdex-directory-fact--fund_life, .svdex-directory-fact--buy_interest
+  )) { display: none; }
+
+  .svdex-organization-row__disclosure {
+    grid-column: 1 / -1;
+    justify-self: end;
+    .btn {
+      min-block-size: 2rem;
+      padding-inline-end: 0;
+      flex-direction: row-reverse;
+      gap: var(--space-1);
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+      font-weight: 600;
+      .d-icon { margin: 0; }
+    }
+  }
+}
+
+// People shares the native directory controls and compact company rows.
 .svdex-people-page {
   .directory-controls {
     align-items: center;
@@ -234,39 +264,89 @@
   .svdex-company-summary {
     flex-basis: 100%;
     contain: inline-size;
-    min-width: 0;
-    color: var(--primary-medium);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    white-space: normal;
+    color: var(--primary-high);
   }
-  .svdex-person-organization, .svdex-person-role { display: block; }
+  :is(.svdex-person-organization, .svdex-person-role) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .svdex-person-estimate { padding: 0; font: inherit; }
 }
-@container directory-table (min-width: 47em) {
-  .svdex-people-table {
-    // Keep labels and values on the same left edge.
-    .directory-table__column-header {
-      justify-content: flex-start;
-      .header-contents { text-align: start; }
 
-      &:last-child { white-space: normal; }
-    }
-    .directory-table__row > .directory-table__cell { align-items: center; }
-    .directory-table__cell--user-field {
-      justify-content: flex-start;
-      align-items: center;
-      min-width: 0;
-    }
-    .directory-table__value--user-field {
-      font-size: var(--font-0);
-      white-space: normal;
-      min-width: 0;
-      overflow-wrap: anywhere;
+.desktop-view .svdex-people-page {
+  .directory-controls.svdex-filter-bar { padding-block-end: 0; }
+  .svdex-people-table { margin-block-start: 0; }
+}
+
+.desktop-view :is(.svdex-people-table, .svdex-company-screener) {
+  --svdex-directory-identity-width: max(13.5rem, 39cqi);
+  grid-template-columns: var(--svdex-directory-identity-width) var(--svdex-directory-tracks);
+}
+
+.svdex-profile-row-link {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover > :is([role="rowheader"], [role="cell"]) { background-color: var(--d-hover); }
+  }
+}
+
+.desktop-view .svdex-people-table {
+  --svdex-track-organizations: minmax(10.25rem, 1.25fr);
+  --svdex-track-roles: minmax(9.25rem, 1fr);
+  --svdex-track-history: minmax(11rem, 1.3fr);
+  --svdex-track-location: minmax(9.25rem, 1.25fr);
+  --svdex-track-age: minmax(2.75rem, .5fr);
+  --svdex-track-money: minmax(8.75rem, 1.1fr);
+
+  .directory-table__column-header {
+    padding-inline: var(--space-2);
+    .header-contents { white-space: normal; text-wrap: balance; }
+    &.svdex-person-fact--age {
+      padding-inline: 0;
+      .header-contents { white-space: nowrap; }
     }
   }
+  .directory-table__value--user-field {
+    font-size: var(--font-0);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    text-align: center;
+  }
+  .directory-table__row > .svdex-person-fact--location { padding-inline: var(--space-1); }
+}
+
+@container directory-table (width < 58.5rem) {
+  .desktop-view .svdex-people-table {
+    --svdex-track-organizations: minmax(8.75rem, 1.3fr);
+    --svdex-track-roles: minmax(7.25rem, 1fr);
+    --svdex-track-history: minmax(9rem, 1.4fr);
+    --svdex-track-money: minmax(8.75rem, 1fr);
+  }
+}
+.svdex-people-table .svdex-person-fact--location .directory-table__value--user-field {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svdex-companies-table[aria-label="Companies"] .svdex-directory-fact--location {
+  .directory-table__value--user-field {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.svdex-affiliation-popover {
+  max-inline-size: min(22rem, 85vw);
+  max-block-size: min(24rem, 60dvh);
+  overflow: auto;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+
+  h3 { margin-block: 0 var(--space-2); }
+  ul { margin: 0; padding-inline-start: 1.25em; }
+  li + li { margin-block-start: var(--space-1); }
 }
 // The same compact layout follows viewport width on phones and the actual
 // available directory width when a desktop sidebar leaves less room.
@@ -274,28 +354,21 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: var(--space-2);
-    .period-controls { grid-column: 1; grid-row: 1; }
+    .period-controls { grid-column: 1 / -1; grid-row: 1; }
     .inline-form { display: contents; }
     .filter-name { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
     .svdex-people-filter-control { grid-column: 2; grid-row: 2; }
     .svdex-company-application { grid-column: 3; grid-row: 2; justify-self: end; }
 
 }
-@media (max-width: 600px) {
-  .svdex-people-page .directory-controls { @include svdex-people-compact-controls; }
+.mobile-view .svdex-people-page .directory-controls {
+  @include svdex-people-compact-controls;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  .svdex-search-trigger { grid-column: 1; grid-row: 2; }
 }
 @container (max-width: 45rem) {
   .desktop-view .svdex-people-page .directory-controls { @include svdex-people-compact-controls; }
 }
-// Share the compact native card treatment used by Funds: long professional
-// facts can use available row space instead of reserving half for short labels.
-@container directory-table (max-width: 47em) {
-  .svdex-people-table {
-    .directory-table__label { flex: 1 0 0; min-width: 7em; }
-    .directory-table__value--user-field { flex: 0 1 auto; max-width: 70%; }
-  }
-}
-
 // Discovery attribution lives in native profile Summary/Activity, not catalog rows.
 .svdex-discovery-attribution, .svdex-discovery-count { color: var(--primary-medium); font-size: var(--font-down-1); font-weight: normal; }
 :is(.svdex-discoveries-summary, .svdex-affiliations-summary) {
@@ -345,40 +418,1081 @@
   align-items: flex-start;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
-  h1 { margin-bottom: var(--space-2); }
+  margin-bottom: var(--space-4);
+  .svdex-profile-heading {
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+  }
+  .svdex-independent-company-actions { align-self: start; margin-inline-start: auto; }
+  .svdex-profile-heading__text { min-inline-size: 0; overflow-wrap: anywhere; }
+  h1 { margin: 0; }
+
+  @media (width <= 48rem) {
+    row-gap: var(--space-1);
+    margin-block-end: var(--space-2);
+  }
+}
+.svdex-profile-byline { margin: var(--space-1) 0 0; color: var(--primary-high); }
+.svdex-profile-key-people {
+  margin-block-start: var(--space-1);
+  font-size: var(--font-down-1);
+
+  .svdex-profile-key-people-label { color: var(--primary-high); margin-inline-end: var(--space-1); }
+  .svdex-profile-key-people-names .svdex-organization-reference { display: inline; }
+}
+.svdex-profile-editor textarea { inline-size: 100%; box-sizing: border-box; resize: vertical; }
+.svdex-profile-editor-people { margin-block: var(--space-3) 0; border: 0; padding: 0; min-inline-size: 0; }
+.svdex-profile-editor-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-2);
+  input { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+}
+.svdex-profile-description {
+  max-inline-size: 72ch;
+  margin-block-end: var(--space-5);
+  p { margin: 0; }
+  p + p { margin-block-start: var(--space-3); }
 }
 .svdex-independent-company-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+
+  &:empty { display: none; }
 }
 
-.svdex-product-directory-page .list-controls .category-breadcrumb { display: none; }
+.svdex-follow-entity .svdex-follow-pending { visibility: hidden; }
 
-.svdex-product-directory {
-  .horizontal-scroll-sync__top-scroll { display: none; }
-  .user-info { margin: 0; }
-
-  .svdex-product-directory-description {
-    flex-basis: 100%;
-    min-width: 0;
-    color: var(--primary-medium);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.mobile-view .svdex-independent-company-header {
+  .svdex-profile-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
   }
 
-  .directory-table__cell--user-field a { color: var(--tertiary); }
+  .svdex-profile-heading:has(> .svdex-profile-logo) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .svdex-profile-logo { grid-area: 1 / 1 / span 2; margin-inline-end: var(--space-1); }
+  .svdex-profile-heading__text { display: contents; }
+  h1 { grid-area: 1 / -3; align-self: center; overflow-wrap: anywhere; }
 
-  .directory-table__column-header > .btn-flat {
-    padding: 0;
-    min-height: 0;
+  :is(.svdex-profile-key-people, .svdex-profile-byline) {
+    grid-column: -3 / -1;
+    grid-row: 2;
+    margin-block-start: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .svdex-independent-company-actions {
+    grid-area: 1 / -2;
+    min-inline-size: 0;
+    justify-content: end;
+  }
+  .svdex-follow-entity .btn { min-inline-size: 6.25rem; }
+}
+
+.svdex-profile-tools {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--content-border-color);
+  column-gap: var(--space-1);
+
+  > .btn { padding-inline: var(--space-2); }
+}
+
+@media (width <= 24rem) {
+  .mobile-view .svdex-person-contact .d-button-label { display: none; }
+}
+
+
+// Keep the name on its own line in native directory rows.
+:is(.svdex-companies-table, .svdex-people-table) {
+  .user-info {
+    min-inline-size: 0;
+    margin-block: 0;
+    align-items: center;
+
+    .user-image img.avatar { inline-size: 32px; block-size: 32px; }
+    .user-detail, .name-line { min-inline-size: 0; }
+    .name-line { gap: 2px; line-height: 1.25; }
+    .name-wrapper, .svdex-company-summary {
+      display: block;
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .svdex-company-summary { font-size: var(--font-down-1); }
+    .title:empty { display: none; }
+  }
+}
+
+.svdex-companies-table[aria-label="Companies"] .user-info .svdex-company-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.svdex-companies-table.svdex-company-screener, .svdex-people-table) {
+  .user-info {
+    column-gap: var(--space-3);
+
+    .svdex-company-summary {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [role="rowheader"] {
+    gap: var(--space-1);
+    > .user-info { flex: 1; }
+  }
+}
+
+.svdex-directory-compact-details.btn {
+  display: none;
+  flex: none;
+  min-block-size: 2rem;
+  padding-inline: var(--space-1);
+  .d-icon { color: var(--primary-high); }
+}
+
+.svdex-companies-table.svdex-company-screener {
+  .directory-table__value--user-field { white-space: nowrap; }
+  :is(.svdex-directory-fact--strategy, .svdex-directory-fact--sector) .directory-table__value--user-field {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .directory-table__cell--user-field a { color: inherit; }
+  .directory-table__cell--user-field a:hover { color: var(--tertiary); text-decoration: underline; }
+  .svdex-directory-fact--people .directory-table__value--user-field {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}
+
+.svdex-reference-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.25;
+}
+
+.svdex-reference-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.svdex-reference-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svdex-reference-more.btn {
+  flex: none;
+  min-block-size: 1.5rem;
+  margin-block: -.125rem;
+  padding: 0;
+  font-size: inherit;
+  color: var(--tertiary);
+
+  &:hover, &:focus-visible { text-decoration: underline; }
+}
+
+.dropdown-menu.svdex-reference-menu {
+  max-inline-size: min(22rem, 85vw);
+  max-block-size: min(24rem, 60dvh);
+  overflow: auto;
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  .dropdown-menu__item > .btn,
+  .svdex-reference-menu__text {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--d-sidebar-row-height);
+    block-size: auto;
+    box-sizing: border-box;
+    padding: var(--space-1) var(--d-sidebar-row-horizontal-padding);
+  }
+}
+
+.svdex-directory-compact-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+
+  dt { color: var(--primary-high); }
+  dd { margin: 0; text-align: end; }
+}
+
+.svdex-companies-table {
+  .svdex-column-sort.btn {
+    min-block-size: 0;
+    padding: var(--space-1);
+    column-gap: .45em;
     font: inherit;
     color: inherit;
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
   }
 
-  @media (max-width: 600px) {
-    .directory-table__value--user-field { max-width: 65%; }
+  [aria-sort] > .svdex-column-sort::after {
+    content: "";
+    flex: none;
+    border-inline: .25em solid transparent;
+    border-block-start: .32em solid currentColor;
   }
+
+  [aria-sort="ascending"] > .svdex-column-sort::after { transform: rotate(180deg); }
+}
+
+.desktop-view .svdex-companies-table.svdex-company-screener {
+  --svdex-track-valuation: minmax(5.5rem, 1fr);
+  --svdex-track-buy_interest: minmax(5.25rem, 1fr);
+  --svdex-track-sell_interest: minmax(5rem, 1fr);
+  --svdex-track-open: minmax(5rem, 1fr);
+  --svdex-track-activity: minmax(4.75rem, .8fr);
+  --svdex-track-strategy: minmax(8rem, 1.4fr);
+  --svdex-track-aum: minmax(5rem, 1fr);
+  --svdex-track-people: minmax(8.5rem, 1.15fr);
+  --svdex-track-funding: minmax(5.5rem, 1fr);
+  --svdex-track-sector: minmax(6rem, 1.1fr);
+
+  .directory-table__column-header:first-child {
+    justify-content: flex-start;
+    padding-inline-start: calc(2rem + var(--space-4));
+  }
+
+  .directory-table__column-header:not(:first-child) {
+    padding-inline: var(--space-1);
+    .header-contents { white-space: normal; text-wrap: balance; text-align: center; }
+  }
+
+}
+
+@container directory-table (width < 58.5rem) {
+  .desktop-view .svdex-companies-table.svdex-company-screener {
+    --svdex-track-valuation: minmax(6.75rem, .9fr);
+    --svdex-track-buy_interest: minmax(6.25rem, 1fr);
+    --svdex-track-sell_interest: minmax(6rem, 1fr);
+    --svdex-track-open: minmax(6rem, 1fr);
+
+  }
+}
+
+@container directory-table (width < 50rem) {
+  .desktop-view :is(.svdex-people-table, .svdex-company-screener) {
+    --svdex-directory-identity-width: max(14rem, 34cqi);
+
+    .directory-table__header .directory-table__column-header .header-contents { font-size: var(--font-down-2); }
+    .directory-table__row .user-info {
+      column-gap: var(--space-2);
+      .name-line { font-size: var(--font-down-1); }
+    }
+  }
+
+  .desktop-view .svdex-people-table :is(.svdex-person-fact--roles, .svdex-person-fact--organizations, .svdex-person-fact--history) .directory-table__value--user-field {
+    font-size: var(--font-down-1);
+  }
+
+  .desktop-view .svdex-companies-table.svdex-company-screener {
+    --svdex-track-valuation: minmax(5.5rem, .9fr);
+    --svdex-track-buy_interest: minmax(5.125rem, 1fr);
+    --svdex-track-sell_interest: minmax(5.125rem, 1fr);
+    --svdex-track-open: minmax(5.125rem, 1fr);
+
+
+    .svdex-directory-compact-details.btn { display: inline-flex; }
+    .svdex-directory-fact--people .directory-table__value--user-field { font-size: var(--font-down-1); }
+  }
+}
+
+.mobile-view :is(.svdex-company-screener, .svdex-people-table) {
+  .svdex-directory-compact-details.btn { display: inline-flex; }
+  .directory-table__row .user-info {
+    align-items: center;
+    column-gap: var(--space-2);
+    .name-line .name-wrapper {
+      display: block;
+      min-block-size: 0;
+      white-space: nowrap;
+      > a {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+
+.mobile-view :is(.svdex-mobile-directory-scroll, .svdex-offerings-scroll) {
+  --svdex-mobile-identity-width: clamp(10.5rem, calc(100cqi - 7.5rem), 18rem);
+}
+
+.mobile-view .svdex-mobile-directory-scroll {
+  .horizontal-scroll-sync__content {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .horizontal-scroll-sync__top-scroll { display: none; }
+}
+
+.mobile-view :is(.svdex-company-screener, .svdex-people-table) {
+  display: grid;
+  grid-template-columns: var(--svdex-mobile-identity-width) var(--svdex-directory-tracks);
+
+  &:has([aria-sort]) {
+    --svdex-mobile-identity-width: clamp(9.5rem, calc(100cqi - max(7.5rem, var(--svdex-sorted-track, 0px))), 18rem);
+  }
+
+  .directory-table__header { display: grid; }
+
+  .directory-table__column-header {
+    min-block-size: var(--svdex-listing-heading-height);
+    padding: var(--space-1) .125rem;
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+    line-height: 1.15;
+    white-space: normal;
+
+    &:first-child {
+      justify-content: start;
+      padding-inline: var(--space-2);
+    }
+
+    .header-contents { text-wrap: balance; }
+  }
+
+  .directory-table__row {
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding: 0;
+    border-block-start: 0;
+    border-block-end: 0;
+
+    > :is([role="rowheader"], [role="cell"]) {
+      grid-column: auto;
+      order: 0;
+      border-block-end: 1px solid var(--table-border-color);
+      padding: var(--space-2);
+    }
+
+    > [role="rowheader"] {
+      .user-image { flex-shrink: 0; margin: 0; }
+
+      .name-line .name-wrapper, .name-wrapper > a {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    > [role="cell"] {
+      justify-content: center;
+      font-size: var(--font-down-1);
+    }
+  }
+
+  .directory-table__label { display: none; }
+  .directory-table__value--user-field {
+    max-inline-size: 100%;
+    color: var(--primary-high);
+    text-align: center;
+  }
+}
+
+.mobile-view .svdex-companies-table.svdex-company-screener {
+  --svdex-track-valuation: 4.75rem;
+  --svdex-track-buy_interest: 5.5rem;
+  --svdex-track-sell_interest: 5.5rem;
+  --svdex-track-open: 5.5rem;
+  --svdex-track-activity: 4.5rem;
+  --svdex-track-strategy: 8rem;
+  --svdex-track-aum: 5rem;
+  --svdex-track-people: 9.5rem;
+  --svdex-track-funding: 5.5rem;
+  --svdex-track-sector: 7.25rem;
+
+  :is(.svdex-directory-fact--valuation, .svdex-directory-fact--aum) .directory-table__value--user-field {
+    max-inline-size: 100%;
+  }
+
+}
+
+.mobile-view .svdex-people-table {
+  --svdex-track-organizations: 10rem;
+  --svdex-track-roles: 8.5rem;
+  --svdex-track-history: 10.5rem;
+  --svdex-track-location: 9.5rem;
+  --svdex-track-age: 3.5rem;
+  --svdex-track-money: 8.75rem;
+}
+
+.svdex-people-table .directory-table__column-header.svdex-person-fact--money .header-contents {
+  white-space: nowrap;
+}
+
+.svdex-people-table .directory-table__row > .directory-table__cell--user-field:has(.svdex-person-organization + .svdex-person-organization) {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  .directory-table__value--user-field { text-align: start; }
+}
+
+.svdex-companies-page .svdex-company-screener-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+
+  .svdex-deal-view-bar { margin-block: 0; }
+  .svdex-filter-bar__actions { margin-inline-start: auto; }
+}
+
+.desktop-view .svdex-companies-page .directory-controls.svdex-company-screener-toolbar {
+  padding-block-end: var(--space-2);
+
+  > .svdex-company-view-tabs { flex: 1 1 0; order: -1; }
+}
+
+@container directory-table (min-width: 47em) {
+  :is(.svdex-companies-table, .svdex-people-table) {
+    .directory-table__row > [role="rowheader"],
+    .directory-table__row > [role="cell"] { min-block-size: 52px; padding-block: 6px; box-sizing: border-box; }
+    .directory-table__value--user-field { line-height: 1.3; }
+  }
+}
+
+.svdex-section {
+  padding-block-start: var(--space-3);
+}
+.svdex-section-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  input { flex: 1; margin: 0; min-inline-size: 0; }
+}
+.svdex-section-empty,
+.svdex-secondary-note { color: var(--primary-high); }
+.svdex-secondary-note { margin-block: var(--space-3); font-size: var(--font-down-1); }
+.svdex-secondary-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  thead th {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+    background: var(--primary-very-low);
+  }
+  th, td { padding: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
+  [scope="col"]:first-child { inline-size: 45%; }
+  tr > :not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+  .svdex-section-empty { text-align: start; }
+}
+.svdex-securities-directory {
+  container: svdex-securities-list / inline-size;
+}
+.svdex-securities-list-table {
+  th { box-sizing: border-box; }
+  [scope="col"]:first-child { inline-size: 36%; }
+  tbody th { font-weight: 600; }
+  :is(.svdex-securities-compact-field, .svdex-offering-inline-exemption) { display: none; }
+}
+body { --svdex-listing-heading-height: 3.5rem; }
+.mobile-view body { --svdex-listing-heading-height: 2.625rem; }
+
+.svdex-company-screener .directory-table__header {
+  min-block-size: var(--svdex-listing-heading-height);
+}
+
+.svdex-offerings-table {
+  thead tr { block-size: var(--svdex-listing-heading-height); }
+  thead th { white-space: nowrap; }
+  [scope="col"]:first-child { inline-size: 32%; }
+  .svdex-offering-instrument { inline-size: 16%; }
+  .svdex-offering-terms-column { inline-size: 21%; }
+  .svdex-offering-exemption { inline-size: 5.5rem; }
+}
+// Give directory facts and offering rows the same foreground contrast.
+:is(.svdex-companies-page .svdex-companies-table.svdex-company-screener, .svdex-people-page .svdex-people-table)
+  :is(.directory-table__value, .directory-table__value--user-field),
+.svdex-offerings-table tbody :is(th, td:not(.svdex-section-empty)) {
+  color: var(--primary);
+}
+.svdex-secondary-table.svdex-offerings-table tr > :not(:first-child) {
+  text-align: center;
+  vertical-align: middle;
+}
+:is(.svdex-company-screener, .svdex-people-table) .name-wrapper :is(a, .name),
+.svdex-offerings-table tbody th a {
+  color: var(--primary);
+  &:hover { color: var(--tertiary); text-decoration: underline; }
+}
+
+:is(.svdex-company-screener, .svdex-people-table) [role="rowheader"] .user-info .name-line .name-wrapper {
+  :is(a, .name) { font-weight: 500; }
+}
+.svdex-offering-target > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: bottom;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svdex-offering-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-0);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.svdex-offering-identity-text .svdex-security-preview {
+  font-size: var(--font-down-1);
+  font-weight: 400;
+  line-height: 1.25;
+}
+.svdex-offerings-table tbody th { vertical-align: middle; }
+
+.svdex-restricted-deal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-down-1);
+  font-weight: 500;
+
+  .svdex-restricted-deal-preview {
+    flex: 0 0 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+
+  .svdex-restricted-deal-copy {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+
+  .svdex-restricted-deal-name {
+    inline-size: 2.5rem;
+    block-size: .375rem;
+    border-radius: 2px;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+}
+
+.mobile-view .svdex-company-interest-table .svdex-restricted-deal-link {
+  gap: var(--space-1);
+  .svdex-restricted-deal-preview { flex-basis: 1rem; block-size: 1rem; }
+}
+
+@mixin svdex-offering-identity($gap) {
+  .svdex-offering-identity {
+    display: flex;
+    align-items: center;
+    gap: $gap;
+  }
+  .svdex-offering-identity-text { min-inline-size: 0; }
+  .svdex-offering-issuer-mark {
+    display: grid;
+    flex: 0 0 2rem;
+    place-items: center;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--primary-very-low);
+    color: var(--primary-medium);
+  }
+  .svdex-offering-issuer-logo {
+    inline-size: 2rem;
+    block-size: 2rem;
+    object-fit: cover;
+  }
+}
+
+.svdex-offerings-table {
+  @include svdex-offering-identity(var(--space-3));
+}
+
+.mobile-view .svdex-offerings-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.mobile-view .svdex-offerings-table {
+  @include svdex-offering-identity(var(--space-2));
+
+  --svdex-offering-instrument-width: 5.5rem;
+  --svdex-offering-terms-width: 8.5rem;
+  --svdex-offering-target-width: 7.25rem;
+  --svdex-offering-amount-width: 5.5rem;
+  --svdex-offering-exemption-width: 5.5rem;
+  inline-size: calc(var(--svdex-mobile-identity-width) + var(--svdex-offering-instrument-width)
+    + var(--svdex-offering-terms-width) + var(--svdex-offering-target-width)
+    + var(--svdex-offering-amount-width) + var(--svdex-offering-exemption-width));
+
+  [scope="col"]:first-child { inline-size: var(--svdex-mobile-identity-width); }
+  .svdex-offering-instrument { inline-size: var(--svdex-offering-instrument-width); }
+  .svdex-offering-terms-column { inline-size: var(--svdex-offering-terms-width); }
+  .svdex-offering-target { inline-size: var(--svdex-offering-target-width); }
+  .svdex-offering-amount { inline-size: var(--svdex-offering-amount-width); }
+  .svdex-offering-exemption { inline-size: var(--svdex-offering-exemption-width); }
+
+  td { font-size: var(--font-down-1); }
+  td.svdex-offering-instrument {
+    padding-inline: var(--space-1);
+    overflow-wrap: normal;
+  }
+  tbody th { vertical-align: middle; }
+  .svdex-offering-identity-text {
+    font-size: var(--font-down-1);
+    line-height: 1.25;
+  }
+}
+
+@container svdex-securities-list (width >= 46rem) {
+  .svdex-offerings-table:has(.svdex-offering-issuer-logo) {
+    [scope="col"]:first-child { inline-size: 34%; }
+    .svdex-offering-terms-column { inline-size: 18%; }
+
+    :is(thead, tbody) th:first-child { padding-inline-start: var(--space-2); }
+
+  }
+}
+
+@container svdex-securities-list (max-width: 42rem) {
+  .svdex-securities-list-table :is(th, td) { padding-inline: var(--space-2); }
+  .desktop-view .svdex-offerings-table {
+    .svdex-offering-instrument { inline-size: 18%; }
+    .svdex-offering-terms-column { inline-size: 22%; }
+    .svdex-offering-exemption { display: none; }
+    .svdex-offering-inline-exemption { display: block; }
+  }
+}
+@container svdex-securities-list (max-width: 34rem) {
+  .desktop-view .svdex-offerings-table {
+    [scope="col"]:first-child { inline-size: 53%; }
+    .svdex-offering-terms-column { inline-size: auto; }
+    .svdex-securities-wide-field { display: none; }
+    .svdex-securities-compact-field { display: block; }
+  }
+}
+.desktop-view :is(.svdex-companies-table, .svdex-people-table) .directory-table__header {
+  background: var(--primary-very-low);
+
+  .directory-table__column-header {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+  }
+}
+
+.svdex-secondary-class {
+  display: block;
+  font-size: var(--font-down-1);
+  font-weight: normal;
+  color: var(--primary-high);
+}
+.svdex-securities-list-table .svdex-security-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.svdex-security-detail-header { margin-block: var(--space-4); }
+.svdex-security-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+
+  h1, .svdex-listing-contact { margin: 0; }
+}
+.svdex-security-detail-header > p { margin-block: var(--space-2) 0; }
+.mobile-view .svdex-security-title-row h1 { font-size: var(--font-up-2); line-height: var(--line-height-large); }
+.svdex-issuer-inline-nav {
+  padding-block: var(--space-2);
+
+  + .svdex-section {
+    padding-block-start: 0;
+    :is(.svdex-issuer-updates-list, .svdex-people-table) { margin-block-start: 0; }
+  }
+}
+.mobile-view .svdex-issuer-inline-nav {
+  margin-block: 0;
+  padding-block-start: 0;
+
+  &:has(+ .svdex-section) {
+    margin-block-end: 0;
+    padding-block-end: 0;
+  }
+
+  + .svdex-section:is(.users-directory, :has(> .svdex-securities-directory)) {
+    padding-block-start: var(--space-2);
+  }
+}
+
+.mobile-view #main-outlet:has(.svdex-issuer-inline-nav) {
+  .svdex-company-market-profile .svdex-market-board + .svdex-market-board {
+    border-block-start: 0;
+  }
+  .svdex-profile-tools {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+}
+
+.svdex-issuer-sidebar .svdex-issuer-return {
+  display: flex;
+  width: fit-content;
+  margin-block-start: var(--space-1);
+  border-radius: var(--d-border-radius);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+
+  &:hover, &:focus-visible { background: var(--d-sidebar-highlight-background); }
+}
+body:has(#d-sidebar .svdex-issuer-sidebar) .svdex-issuer-inline-nav { display: none; }
+.svdex-offering-profile .svdex-listing-contact { margin: 0; }
+.svdex-public-interest-note {
+  margin-block: 0 var(--space-3);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+.svdex-security-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.svdex-security-interest-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.svdex-security-interest-side {
+  border-block-start: 1px solid var(--table-border-color);
+  padding-block-start: var(--space-3);
+
+  > .svdex-section-empty { margin-block: var(--space-3); }
+}
+.svdex-security-interest-side-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+
+  h2 { margin: 0; font-size: var(--font-up-1); }
+  .btn { font-size: var(--font-down-1); }
+}
+.svdex-security-interest-total { color: var(--primary-high); font-variant-numeric: tabular-nums; }
+.svdex-discovery-review {
+  .svdex-report-review :is(textarea, input:not([type="checkbox"]), select) { width: 100%; box-sizing: border-box; }
+  .svdex-report-history { margin-inline-start: 0; list-style: none; }
+  .svdex-report-history li { margin-block: var(--space-2); overflow-wrap: anywhere; }
+}
+.svdex-discovery-matches { margin-inline-start: 0; list-style: none; }
+@media (width <= 40rem) {
+  .svdex-secondary-table th, .svdex-secondary-table td { padding-inline: var(--space-2); }
+  .svdex-security-interest-sides { grid-template-columns: minmax(0, 1fr); }
+}
+
+:is(.svdex-companies-table, .svdex-people-table) .user-info {
+  .title { display: none; }
+  .details { min-inline-size: 0; }
+  .svdex-company-summary { margin-block-start: 1px; }
+}
+// Keep a compact, horizontally scrollable table at desktop widths where an
+// open filter sidebar would otherwise switch it to the phone card layout.
+@container directory-table (max-width: 47em) {
+  .desktop-view :is(.svdex-companies-table, .svdex-people-table) {
+    display: grid;
+
+    .directory-table__header { display: grid; }
+    .directory-table__row {
+      grid-template-columns: subgrid;
+      padding: 0;
+      gap: 0;
+      border: 0;
+    }
+    .directory-table__row > [role="rowheader"],
+    .directory-table__row > [role="cell"] {
+      order: 0;
+      grid-column: auto;
+      inline-size: auto;
+      min-block-size: 52px;
+      padding: 6px var(--space-2);
+      border-block-end: 1px solid var(--table-border-color);
+      justify-content: center;
+    }
+    .directory-table__label { display: none; }
+    .directory-table__value--user-field { color: var(--primary-high); max-inline-size: 100%; }
+  }
+}
+
+.svdex-company-profile-summary.svdex-company-market-profile {
+  .svdex-market-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-3) var(--space-6);
+    margin-block-end: var(--space-4);
+
+    > .svdex-profile-description { margin: 0; }
+    > .svdex-company-profile-activity { display: contents; }
+    > .svdex-profile-description, .svdex-organization-details { grid-column: 1; }
+    .svdex-company-profile-updates { grid-area: 1 / 2; }
+    .svdex-company-profile-offerings { grid-area: 2 / 2; }
+    &:has(> .svdex-profile-description) .svdex-organization-details { grid-row: 2; }
+  }
+
+  .svdex-organization-details { margin: 0; }
+  .svdex-organization-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+
+    > div { display: block; padding: 0; border: 0; }
+    dt { color: var(--primary-high); font-size: var(--font-down-1); }
+    dd { font-weight: 550; }
+  }
+
+  .stats-title { text-transform: none; }
+
+  .svdex-company-facts-source { font-size: var(--font-down-1); color: var(--primary-high); margin-block: var(--space-3) 0; }
+
+  @media (width >= 70rem) {
+    .svdex-organization-facts {
+      grid-template-columns: repeat(5, minmax(0, max-content));
+      justify-content: space-between;
+    }
+  }
+
+  @media (width <= 48rem) {
+    .svdex-market-overview {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      margin-block-end: var(--space-4);
+      :is(.svdex-company-profile-offerings, .svdex-company-profile-updates, .svdex-organization-details) { grid-area: auto; }
+      &:has(> .svdex-profile-description) .svdex-organization-details { grid-row: auto; }
+    }
+    .svdex-organization-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (width > 48rem) {
+    .svdex-offering-overview .svdex-organization-facts {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, max-content);
+      grid-auto-flow: column;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.svdex-company-profile-summary {
+  .svdex-company-profile-activity { display: grid; gap: var(--space-3); }
+  .svdex-company-profile-section-heading,
+  .svdex-company-profile-references {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+
+    .stats-title { inline-size: auto; margin: 0; font-size: var(--font-0); }
+    .more { font-size: var(--font-down-1); }
+    p { margin: 0; }
+  }
+  .svdex-company-profile-section-heading { justify-content: space-between; }
+  :is(.svdex-company-profile-updates, .svdex-company-profile-offerings) .svdex-section-empty {
+    margin: var(--space-1) 0 0;
+  }
+  .svdex-company-profile-offerings li { margin: 0; }
+  .svdex-company-profile-references {
+    margin-block-start: var(--space-3);
+    scroll-margin-block-start: calc(var(--header-offset, 4rem) + var(--space-3));
+
+    .stats-title { color: var(--primary-high); font-size: var(--font-down-1); }
+  }
+}
+
+.svdex-profile-topic-links {
+  list-style: none;
+  margin: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-block: var(--space-1);
+  }
+
+  time { color: var(--primary-high); font-size: var(--font-down-1); }
+}
+
+.svdex-company-market {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-5);
+  margin-block-end: var(--space-6);
+
+  @media (width <= 40rem) { gap: var(--space-4); }
+}
+
+.svdex-company-market.svdex-offering-buy-board {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(24rem, calc((100% - var(--space-5)) / 2))), 1fr));
+  border-block-start: 1px solid var(--table-border-color);
+
+  > .svdex-market-board { border-block-start: 0; }
+}
+
+.svdex-offering-information {
+  min-inline-size: 0;
+  padding-block-start: var(--space-3);
+  overflow-wrap: anywhere;
+
+  h2 { margin: 0 0 var(--space-3); font-size: var(--font-up-1); }
+  .svdex-offering-information-copy > :first-child { margin-block-start: 0; }
+  .svdex-offering-information-copy > :last-child { margin-block-end: 0; }
+}
+
+.svdex-market-board {
+  min-width: 0;
+  border-block-start: 1px solid var(--table-border-color);
+  scroll-margin-block-start: calc(var(--header-offset, 4rem) + var(--space-3));
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+
+    h2 { font-size: var(--font-up-1); margin: 0; }
+    .svdex-market-post {
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+      &:hover { color: var(--primary); }
+    }
+  }
+
+  > .svdex-section-empty { margin: 0; }
+
+  .svdex-market-board-empty-with-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--font-down-1);
+  }
+}
+
+.svdex-company-interest-table {
+  [scope="col"]:first-child { inline-size: auto; }
+  [scope="col"]:last-child { inline-size: 9rem; box-sizing: border-box; }
+  td { vertical-align: top; }
+  .svdex-market-title { color: var(--primary); }
+  .svdex-market-title:hover { color: var(--tertiary); }
+  .svdex-market-restricted td { vertical-align: middle; }
+  .svdex-market-entry:has(.svdex-market-details-row) > tr:first-child {
+    border-block-end: 0;
+    > td { padding-block-end: 0; }
+  }
+  .svdex-market-details-row > td {
+    padding-block-start: var(--space-1);
+    vertical-align: bottom;
+  }
+  .svdex-market-amount-placeholder {
+    display: inline-block;
+    inline-size: 2.75rem;
+    block-size: .375rem;
+    border-radius: 2px;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+  .svdex-market-meta {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .svdex-market-poster {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svdex-market-exemption { flex: none; font-weight: 550; }
+  .svdex-market-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: .25em;
+    flex: none;
+    border-radius: var(--d-border-radius);
+    padding-inline: .25em;
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+    font-weight: 500;
+    .d-icon { font-size: .8em; }
+  }
+  .svdex-market-row-actions {
+    justify-content: flex-end;
+    .btn { min-block-size: 0; padding: 0; font: inherit; }
+  }
+}
+
+.mobile-view .svdex-company-interest-table {
+  [scope="col"]:last-child { inline-size: 7.25rem; }
+  .svdex-market-amount > span { font-size: var(--font-down-1); }
+}
+
+.svdex-person-article {
+  max-inline-size: 72ch;
+  margin-block-end: var(--space-5);
+}
+.svdex-person-article .svdex-discovery-attribution { margin-block-start: var(--space-5); }
+
+.svdex-person-career {
+  section + section { margin-block-start: var(--space-5); }
+  h2 {
+    font-size: var(--font-up-1);
+    margin-block: 0 var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--table-border-color);
+  }
+  ul { margin-block: var(--space-2) 0; }
+  li + li { margin-block-start: var(--space-1); }
+  li > span { color: var(--primary-high); }
+  .svdex-current-affiliation { white-space: nowrap; }
 }

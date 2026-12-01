@@ -19,7 +19,7 @@ this readiness check to make a workflow green.
 1. Once catalog publishing is available, use a directory Add or Suggest changes
    button on SVDEX or open a pull request
    directly on GitHub. Both paths edit one public JSON file under
-   `directory/companies`, `funds`, `people`, `products` or `securities`. Stable IDs and filenames
+   `directory/companies`, `funds`, `people` or `securities`. Stable IDs and filenames
    remain unchanged. Public sources are required. Never commit credentials,
    account ownership, contacts collected privately, evidence documents, bids,
    interests or verification records.
@@ -34,15 +34,12 @@ this readiness check to make a workflow green.
 4. The backend validates again, serializes imports and updates owned fact fields
    in one transaction. The running pages read those database records on their
    next load. No front-end build, service restart or cache-busting deployment is
-   involved. Missing files never delete records. Product and public security
+   involved. Missing files never delete records. Public security
    text changes use native post revisions and preserve discussion replies.
 
-Pre-sale campaigns use Discourse topic review. A campaign stores the topic ID of
-its permanent Products entry. The read-only [public dataset](public-dataset.md)
-includes guest-visible topics and their replies independently of content sync.
-Add product uses GitHub when the catalog can publish reviewed files and uses
-native topic review otherwise. Company, fund and person intake also keeps its
-native route until hosted catalog publishing is ready.
+The read-only [public dataset](public-dataset.md) includes guest-visible topics
+and their replies independently of content sync. Company, fund and person intake
+uses its native route until hosted catalog publishing is ready.
 Both Latest and All securities use the native Add offering action. All securities
 lists visible Public offerings. Reviewed securities files can correct existing
 public topics by topic ID. Private offerings remain in the native workflow for
@@ -81,8 +78,7 @@ and database publication use their existing workflows.
 
 The app and publishing workflow are separate. Keep content publishing disabled
 until the independent profile backend is ready. Use a reviewed initial file
-for any existing entry before offering its Suggest changes button. Products
-need a catalog association to preserve their existing topic and replies.
+for any existing entry before offering its Suggest changes button.
 
 ## File ownership and rollback
 
@@ -97,7 +93,7 @@ can still arrive in the native private staff inbox before a reviewed file change
 The stored revision and imported snapshot detect later database edits. A conflict
 aborts the entire batch, rather than choosing a winner automatically. Reconcile
 those changes into a reviewed file before retrying. To undo a published correction,
-revert its data-file commit through the same review process. Native product edit
+revert its data-file commit through the same review process. Native topic edit
 history, staff action logs and normal private backups complement Git history.
 GitHub files are not a substitute for private database/uploads backups.
 
@@ -114,7 +110,7 @@ npm run check:discourse -- public-catalog company-catalog independent-entities
 npm run dev
 ```
 
-Empty Funds/People/Products/Securities directories are intentional. Local invented fixtures
+Empty Funds/People/Securities directories are intentional. Local invented fixtures
 must not become public catalog files or be bundled for production.
 
 ## Hosted activation, after backend promotion

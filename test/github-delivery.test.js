@@ -26,8 +26,10 @@ test("code-only upgrades contain no installation credentials or environment rese
     const installer = readFileSync(join(output, "aws/upgrade-release.sh"), "utf8");
     for (const [, helper] of configure.matchAll(/require_relative "(configure-[a-z-]+)"/g)) {
       assert.ok(readFileSync(join(output, `${helper}.rb`), "utf8").length, `Missing packaged configuration dependency ${helper}`);
-      assert.ok(installer.includes(`${helper}.rb`), `Upgrade does not install configuration dependency ${helper}`);
+      assert.ok(!installer.includes(`${helper}.rb`), `Routine upgrade still invokes setup dependency ${helper}`);
     }
+    assert.doesNotMatch(installer, /bundle exec rails runner .*configure-(?:upgrade-production|marketplace)|bundle exec rails runner .*retire-information-pages/);
+    assert.ok(installer.indexOf("SVDEX_PRODUCTION_CHECK=1") < installer.indexOf("temporary.replace(record_path)"));
     assert.doesNotMatch(JSON.stringify(app), /SMTP|PASSWORD|LOGIN_REQUIRED|ALLOW_NEW_REGISTRATIONS|DEVELOPER_EMAIL/);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
@@ -92,5 +94,130 @@ else: raise RuntimeError('Unexpected permission needed')
       assert.equal(JSON.parse(calls[1][calls[1].indexOf("--parameters") + 1]).ReleaseSha[0], releaseSha || "a".repeat(40));
       assert.ok(!JSON.stringify(calls).includes("get-command-invocation"));
     }
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
+
+test("a partial upgrade keeps the last verified revision and records the failed phase", () => {
+  const temp = mkdtempSync(join(tmpdir(), "svdex-upgrade-phases-"));
+  try {
+    const host = join(temp, "host");
+    const forum = join(temp, "forum");
+    const bin = join(temp, "bin");
+    const shared = join(forum, "shared/standalone/svdex-release");
+    const app = join(forum, "containers/app.yml");
+    const record = join(host, "deployment.json");
+    const release = join(temp, "release");
+    for (const directory of [host, bin, join(forum, "containers"), join(shared, "appearance"), join(release, "aws"), join(release, "site-pages"), join(release, "appearance")]) {
+      mkdirSync(directory, { recursive: true });
+    }
+
+    const previous = "a".repeat(40);
+    const candidate = "b".repeat(40);
+    const manifest = { hostname: "svdex.com", release_kind: "upgrade", source_dirty: false, source_commit: candidate, source_tree: "c".repeat(40), files: {} };
+    writeFileSync(join(host, "site-ready"), "");
+    writeFileSync(join(release, "manifest.json"), JSON.stringify(manifest));
+    writeFileSync(join(release, "appearance/common.scss"), "body {}");
+    for (const file of ["app.yml", "svdex-sidebar.tar.gz", "svdex-interface.tar.gz", "verify-production.rb", "import-public-catalog.rb", "apply-site-pages.rb"]) {
+      writeFileSync(join(release, file), "stub");
+    }
+    const stub = (path, body) => writeFileSync(path, "#!/bin/bash\n" + body + "\n", { mode: 0o700 });
+    stub(join(release, "aws/replace-theme-sources.sh"), "exit 0");
+    stub(join(bin, "flock"), "exit 0");
+    stub(join(bin, "curl"), "exit 0");
+    stub(join(bin, "aws"), 'cp "$SVDEX_TEST_ARCHIVE" "$4"');
+    stub(join(forum, "launcher"), `
+if [[ "$SVDEX_TEST_FAILURE" == mutate ]]; then printf '%s\\n' "$SVDEX_TEST_CHANGED_DATA" > "$SVDEX_TEST_DATA"; fi
+[[ "$SVDEX_TEST_FAILURE" != rebuild ]]
+`);
+    stub(join(bin, "docker"), `
+case "$1" in
+  run) printf 'candidate' > "$SVDEX_TEST_APP"; [[ "$SVDEX_TEST_FAILURE" != patch ]];;
+  inspect) printf '[{"Image":"sha256:test"}]' ;;
+  cp) exit 0;;
+  exec)
+    if [[ "$2" == app ]]; then
+      case "$4" in
+        DISCOURSE_HOSTNAME) if [[ -n "$SVDEX_TEST_HOST" ]]; then printf '%s' "$SVDEX_TEST_HOST"; else printf 'svdex.com'; fi;;
+        DISCOURSE_DISABLE_EMAILS) printf yes;;
+        DISCOURSE_LOGIN_REQUIRED) printf true;;
+        DISCOURSE_ALLOW_NEW_REGISTRATIONS) printf false;;
+      esac
+    elif [[ "$*" == *SVDEX_STAGING_UPGRADE_DATA* ]]; then printf 'SVDEX_STAGE_SNAPSHOT '; cat "$SVDEX_TEST_DATA"
+    elif [[ "$*" == *SVDEX_PRODUCTION_CHECK* ]]; then [[ "$SVDEX_TEST_FAILURE" != verify ]]
+    else [[ "$SVDEX_TEST_FAILURE" != theme ]]; fi;;
+  *) exit 2;;
+esac
+`);
+    const archive = join(temp, "candidate.tar.gz");
+    assert.equal(spawnSync("tar", ["-czf", archive, "-C", release, "."]).status, 0);
+    const original = readFileSync("deploy/discourse/aws/upgrade-release.sh", "utf8");
+    const script = join(temp, "upgrade.sh");
+    writeFileSync(script, original.replaceAll("/var/lib/svdex", host)
+      .replaceAll("/var/discourse", forum).replaceAll("/var/log/svdex-build.log", join(temp, "build.log"))
+      .replaceAll("/run/svdex-upgrade.lock", join(temp, "upgrade.lock")));
+
+    writeFileSync(app, "baseline");
+    const activeManifest = join(shared, "manifest.json");
+    for (const file of [record, activeManifest]) writeFileSync(file, JSON.stringify({ source_commit: previous }));
+    let recoveryDirectory;
+    for (const phase of ["patch", "rebuild", "theme", "verify", "complete"]) {
+      const succeeded = phase === "complete";
+      const result = spawnSync("bash", [script, "s3://svdex-discourse-test/releases/test/release.tar.gz"], {
+        encoding: "utf8",
+        env: {
+          ...process.env, PATH: bin + ":" + process.env.PATH, SVDEX_TEST_ARCHIVE: archive,
+          SVDEX_TEST_APP: app, SVDEX_TEST_FAILURE: succeeded ? "" : phase,
+        },
+      });
+      assert.equal(result.status, succeeded ? 0 : 1, result.stderr);
+      const state = JSON.parse(readFileSync(join(host, "upgrade-state.json"), "utf8"));
+      assert.equal(state.phase, phase);
+      assert.equal(state.status, succeeded ? "success" : "failed");
+      recoveryDirectory ??= state.recovery_directory;
+      assert.equal(state.recovery_directory, recoveryDirectory);
+      assert.equal(readFileSync(join(recoveryDirectory, "previous-app.yml"), "utf8"), "baseline");
+      for (const file of [record, activeManifest]) {
+        assert.equal(JSON.parse(readFileSync(file, "utf8")).source_commit, succeeded ? candidate : previous);
+      }
+      assert.equal(readFileSync(app, "utf8"), phase === "patch" ? "baseline" : "candidate");
+    }
+    assert.equal(readFileSync(join(shared, "import-public-catalog.rb"), "utf8"), "stub");
+
+    rmSync(join(host, "site-ready"));
+    writeFileSync(join(host, "staging-host"), "");
+    writeFileSync(join(release, "staging-upgrade-data.rb"), "stub");
+    writeFileSync(join(release, "manifest.json"), JSON.stringify({
+      ...manifest, hostname: "staging.svdex.com", release_kind: "staging", source_commit: "d".repeat(40),
+    }));
+    const snapshot = join(host, "staging-data");
+    const baseline = "1".repeat(64);
+    writeFileSync(snapshot, baseline + "\n");
+    const runStaging = failure => spawnSync("bash", [script, "--staging", release], {
+      encoding: "utf8",
+      env: {
+        ...process.env, PATH: bin + ":" + process.env.PATH, SVDEX_TEST_APP: app,
+        SVDEX_TEST_HOST: "staging.svdex.com", SVDEX_TEST_FAILURE: failure,
+        SVDEX_TEST_DATA: snapshot, SVDEX_TEST_CHANGED_DATA: "2".repeat(64),
+      },
+    });
+    const changed = runStaging("mutate");
+    assert.equal(changed.status, 1, changed.stderr);
+    assert.match(changed.stderr, /preserved records changed/);
+    const stagingManifest = readFileSync(join(release, "manifest.json"), "utf8");
+    const failedState = readFileSync(join(host, "upgrade-state.json"), "utf8");
+    writeFileSync(join(release, "manifest.json"), JSON.stringify({
+      ...JSON.parse(stagingManifest), source_commit: "e".repeat(40),
+    }));
+    const different = runStaging("");
+    assert.equal(different.status, 1, different.stderr);
+    assert.match(different.stderr, /unfinished SVDEX upgrade/);
+    assert.equal(readFileSync(join(host, "upgrade-state.json"), "utf8"), failedState);
+    writeFileSync(join(release, "manifest.json"), stagingManifest);
+    const retried = runStaging("");
+    assert.equal(retried.status, 1, retried.stderr);
+    assert.match(retried.stderr, /preserved records changed/);
+    writeFileSync(snapshot, baseline + "\n");
+    const recovered = runStaging("");
+    assert.equal(recovered.status, 0, recovered.stderr);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });

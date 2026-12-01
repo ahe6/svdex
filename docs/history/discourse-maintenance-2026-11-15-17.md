@@ -2,7 +2,7 @@
 
 These November 15–17 notes record earlier states and completed work. They are not
 the current task list or operating instructions. Use [current maintenance](../discourse-maintenance.md)
-and the [active findings log](../engineering-review-2026-11-19.md).
+and the [review backlog](../review-backlog.md).
 
 ## Architecture review — 15 November 2026
 

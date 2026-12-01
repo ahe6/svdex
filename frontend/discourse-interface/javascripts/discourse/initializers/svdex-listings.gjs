@@ -1,8 +1,6 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
 import registerDiscovery from "../integrations/svdex-discovery-navigation.gjs";
-import registerPrivateAccess from "../integrations/svdex-private-access.gjs";
 import registerProfiles from "../integrations/svdex-organization-profiles.gjs";
-import registerMetadata from "../integrations/svdex-topic-metadata.gjs";
 import registerOfferings from "../integrations/svdex-offering-topics.gjs";
 
 export default {
@@ -21,9 +19,7 @@ export default {
         site: api.container.lookup("service:site"),
       };
       registerDiscovery(api, context);
-      registerPrivateAccess(api, context);
       registerProfiles(api, context);
-      registerMetadata(api, context);
       registerOfferings(api, context);
     });
   },

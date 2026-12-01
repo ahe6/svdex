@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { directoryColumns, directoryFacts, fundLife } from '../frontend/discourse-interface/javascripts/discourse/lib/svdex-directory-columns.js';
 
-test('company and fund facts stay distinct with eight directory columns apiece', () => {
+test('company and fund facts stay distinct, with optional interest fields', () => {
  assert.equal(directoryColumns('companies').length, 8);
  assert.equal(directoryColumns('funds').length, 8);
- assert.equal(directoryColumns('companies')[2].label, 'Last valuation');
+ assert.deepEqual(directoryColumns('companies').slice(2, 4).map(column => column.label), ['Total funding', 'Last valuation']);
  assert.equal(directoryColumns('funds')[2].label, 'AUM');
  assert.equal(directoryColumns('funds')[3].key, 'buy_interest');
+ assert.deepEqual(directoryColumns('funds', false).map(column => column.key), ['strategy', 'people', 'aum', 'fund_life', 'location', 'open']);
  const facts = directoryFacts({kind:'funds',aum_usd:12500000,fund_size_usd:50000000,fund_size_basis:'target',vintage_year:2024,total_funding_usd:9000000});
  assert.equal(facts.find(x=>x.key==='aum').value, '$12.5M');
  assert.equal(facts.find(x=>x.key==='fund_life').value, '2024');

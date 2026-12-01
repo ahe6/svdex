@@ -16,6 +16,7 @@
   .svdex-field:first-of-type { grid-column: 1 / -1; }
   input { width: 100%; margin: 0; box-sizing: border-box; }
 }
+
 .mobile-view {
   .svdex-topic-overview dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   // Core tag boxes have a fixed 300px width, wider than a 320px page's content.
@@ -131,85 +132,153 @@
   .more-topics { margin-top: 1em; }
 }
 
-// A pre-sale has two paired product details after its full-width summary.
-.svdex-composer-fields.svdex-presale-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-// Home keeps topic titles and previews clear of category and tag labels.
-.svdex-home-topic {
-  :is(.link-bottom-line, .bottom-row) > :is(.badge-category__wrapper, .discourse-tags),
-  .topic-item-stats__category-tags { display: none; }
-
-  .svdex-offering-card__footer { justify-content: flex-end; }
-}
-
-// Match core category squares without changing tag text or link styling.
-.discourse-tag .svdex-tag-marker {
-  display: inline-block;
-  width: var(--category-badge-size);
-  height: var(--category-badge-size);
-  border-radius: var(--category-badge-border-radius);
-  margin-inline-end: 0.33em;
-}
-
-// One color cue per topic label row. With no visible category, use the first
-// tag; when the category is shown, its native square leads the row instead.
-:is(.topic-list .link-bottom-line, .topic-list .topic-item-stats__category-tags, .latest-topic-list-item .bottom-row, .fps-result .search-category) {
-  .discourse-tags > li:not(:first-child) .svdex-tag-marker { display: none; }
-}
-.topic-list-item :is(.link-bottom-line, .topic-item-stats__category-tags):has(> .badge-category__wrapper),
-.latest-topic-list-item .bottom-row:has(> .badge-category__wrapper),
-.fps-result .search-category:has(> .badge-category__wrapper) {
-  .svdex-tag-marker { display: none; }
-}
-
-// Separate a visible category from the first tag, using the same punctuation
-// as core's tag-to-tag separators. No comma when the row has no tags.
-:is(.topic-list .link-bottom-line, .topic-list .topic-item-stats__category-tags, .latest-topic-list-item .bottom-row, .fps-result .search-category) {
-  > .badge-category__wrapper:has(~ .discourse-tags li) .badge-category__name::after { content: ","; }
-}
-
-// Match core's 0.25em space after a comma instead of the normal 8px gap
-// between separate metadata groups.
-.topic-list .link-bottom-line:has(> .badge-category__wrapper ~ .discourse-tags li) { column-gap: 0.25em; }
-
-// The mobile label row uses an inline category margin rather than a flex gap.
-.mobile-view .topic-item-stats__category-tags > .badge-category__wrapper:has(~ .discourse-tags li) { margin-inline-end: 0.25em; }
-
-// Topic headers wrap tags in an extra native container, so share the same
-// category-to-first-tag punctuation there too.
-#topic-title .topic-category:has(.discourse-tags li) > .badge-category__wrapper .badge-category__name::after { content: ","; }
-
-// One complete fact per line, with funding followed by the instrument terms.
-// Use the same native topic-list type and spacing as neighboring stats.
-.desktop-view {
-  .svdex-home-offer-heading,
-  .svdex-home-offer-details { width: 190px; text-align: left; }
-  .svdex-home-offer-details { font-size: var(--d-topic-list-data-font-size); }
-
-}
-
-// Desktop offering previews show only the summary; figures live in the column.
-// Limit the cell's intrinsic width so long metadata cannot stretch the table.
-.desktop-view .svdex-home-listing {
-  td.main-link { max-width: 0; }
-  .svdex-home-listing-preview {
-    display: block;
-    > br { display: none; }
-    > .svdex-home-listing-summary,
-    > .svdex-home-listing-secondary,
-    &.svdex-home-listing-secondary {
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
+.svdex-discussion-topics .topic-list-item.category-discussion .badge-category__wrapper { display: none; }
 
 // Hide the native visit boundary without changing visit tracking or unread counts.
 .topic-list {
   .topic-list-item-separator { display: none; }
   > .topic-list-body > .topic-list-item.last-visit { border-bottom: 1px solid var(--content-border-color); }
+}
+
+// Keep topic metadata consistent between Updates, threads and their recommendations.
+:is(.category-topics, .svdex-updates-topic) {
+  .topic-header-extra .list-tags,
+  .more-topics__container .topic-list-item .discourse-tags { display: none; }
+}
+
+.category-topics {
+  .topic-list-item.category-topics .discourse-tags,
+  .list-controls .tag-drop { display: none; }
+}
+
+.svdex-updates-page .list-controls .navigation-container {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  > .category-breadcrumb { display: none; }
+  > #navigation-bar { flex: 0 0 auto; padding-block: 2px; }
+  > .navigation-controls { flex: 0 0 auto; margin-inline-start: auto; }
+}
+
+.mobile-view .svdex-updates-page .list-controls .navigation-container > #navigation-bar {
+  margin-inline-start: 0;
+}
+
+.svdex-updates-page .top-lists { display: none; }
+
+.topic-list :is(.svdex-updates-activity-header, .svdex-event-fact-header) {
+  font-size: var(--font-down-1);
+}
+
+.topic-list.svdex-issuer-updates-list {
+  --title-color--read: var(--title-color);
+  --topic-title-font-weight--visited: var(--topic-title-font-weight);
+  --topic-list-item-background-color--visited: var(--topic-list-item-background-color);
+}
+
+.topic-list.svdex-updates-list {
+  .topic-list-item .discourse-tags,
+  .topic-status.--bookmarked,
+  .link-bottom-line > .badge-category__wrapper,
+  .topic-item-stats__category-tags,
+  .list-vote-count { display: none; }
+
+  :is(.svdex-updates-activity-header, .svdex-updates-activity-cell) {
+    inline-size: 6rem;
+    text-align: end;
+    vertical-align: middle;
+  }
+
+  .svdex-updates-activity-header {
+    padding-block: var(--space-1);
+  }
+
+  .svdex-updates-activity-header .btn {
+    min-block-size: 1.75rem;
+    padding-inline: 0;
+    column-gap: var(--space-1);
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .svdex-updates-activity {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
+    color: var(--primary-high);
+    font-size: var(--font-0);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-inline-end: var(--space-1);
+      color: inherit;
+      &:hover { color: var(--tertiary); }
+    }
+
+    .d-icon { font-size: .85em; }
+  }
+}
+
+.mobile-view .svdex-updates-list .topic-list-item > .topic-list-data > .pull-left {
+  flex: 0 0 2.25rem;
+
+  img.avatar { inline-size: 2.25rem; block-size: 2.25rem; }
+}
+
+.mobile-view .svdex-updates-list .topic-item-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2.625rem, max-content);
+  align-items: start;
+  column-gap: var(--space-2);
+  margin-inline-start: calc(2.25rem + var(--space-2));
+
+  > .main-link {
+    grid-column: 1;
+    grid-row: 1;
+    inline-size: auto;
+    min-inline-size: 0;
+
+    .raw-topic-link { font-size: 1rem; line-height: 1.25; }
+  }
+
+  .topic-excerpt {
+    display: -webkit-box;
+    inline-size: 100%;
+    margin-block-start: var(--space-1);
+    overflow: hidden;
+    color: var(--primary-high);
+    font-size: var(--font-down-1-rem, .875rem);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  > :is(.pull-right, .topic-item-stats) { display: none; }
+
+  .svdex-updates-mobile-activity {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+
+    .svdex-updates-activity {
+      gap: 2px;
+      font-size: var(--font-down-1);
+
+      a { margin-inline-end: 0; }
+    }
+  }
+}
+
+.mobile-view .svdex-updates-list .topic-list-item.pinned .topic-excerpt { display: none; }
+
+.mobile-view .svdex-updates-list.svdex-issuer-updates-list {
+  .topic-list-item > .topic-list-data > .pull-left { display: none; }
+  .topic-item-metadata { margin-inline-start: 0; }
 }
 
 // Company descriptions continue to use the native biography within DUserInfo.
@@ -219,21 +288,22 @@
     .username-wrapper { display: none; }
     .name-wrapper .name { font-weight: bold; }
   }
-  :is(.directory-table__value, .directory-table__value--user-field) a {
-    color: inherit;
-    &:hover { color: var(--tertiary); text-decoration: underline; }
-  }
   .svdex-company-summary {
     flex-basis: 100%;
     contain: inline-size;
     min-width: 0;
-    color: var(--primary-medium);
+    color: var(--primary-high);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     white-space: normal;
   }
+}
+
+:is(.svdex-companies-page, .svdex-people-page) :is(.directory-table__value, .directory-table__value--user-field) :is(a, .svdex-person-estimate) {
+  color: inherit;
+  &:hover { color: var(--tertiary); text-decoration: underline; }
 }
 // Keep native table typography; the wider identity track also holds the summary.
 @container directory-table (min-width: 47em) {
@@ -246,24 +316,8 @@
   }
 }
 
-// Category badges beside topic metadata read like the neighboring tag labels.
-:is(.topic-list-item, .latest-topic-list-item, #topic-title, .extra-info-wrapper, .fps-result .search-category) .badge-category__name { text-transform: lowercase; }
-.svdex-category-short { display: none; }
-:is(.topic-list-item, .latest-topic-list-item, #topic-title, .extra-info-wrapper, .fps-result .search-category) .badge-category__name {
-  .svdex-category-full { display: none; }
-  .svdex-category-short { display: inline; }
-}
-
-.svdex-companies-page .svdex-directory-interest-action {
-  --svdex-interest-action-text: light-dark(var(--tertiary-high), var(--tertiary));
-  --d-button-default-bg-color: transparent;
-  --d-button-default-bg-color--hover: var(--d-hover);
-  --d-button-default-text-color: var(--svdex-interest-action-text);
-  --d-button-default-text-color--hover: var(--svdex-interest-action-text);
-  --d-button-default-icon-color: var(--svdex-interest-action-text);
-  --d-button-default-icon-color--hover: var(--svdex-interest-action-text);
-  --d-button-default-border: 1px solid var(--tertiary);
-  --d-button-default-border--hover: var(--d-button-default-border);
+.mobile-view :is(.svdex-companies-table, .svdex-people-table) .directory-table__label {
+  color: var(--primary-high);
 }
 
 // Native inline-form children reserve 0.5em individually for wrapped rows.
@@ -292,66 +346,16 @@
 .svdex-people-filter-control { display: inline-flex; }
 .mobile-view :is(.svdex-companies-page, .svdex-people-page) .period-controls h2 { font-size: var(--font-up-1); line-height: var(--line-height-large); }
 
-// Use native heading typography and ComboBox controls for company navigation.
-.svdex-companies-page {
-  .svdex-company-directory-tools {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  .svdex-company-sort-control {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    .select-kit { min-width: 15em; }
-  }
-}
-// Keep native search, filter and create buttons on one mobile toolbar row.
-.mobile-view .svdex-companies-page .svdex-company-directory-tools {
-  width: 100%;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  .inline-form { flex: 1; min-width: 0; width: auto; }
-  .svdex-company-application { flex-shrink: 0; white-space: nowrap; }
-}
 // Offerings retains core's compact mobile create action with a specific name
 // for screen readers, rather than making its label consume the toolbar.
 .mobile-view #create-topic .d-button-label { display: none; }
 .category-discussion .category-breadcrumb > li:has(> .category-drop) { display: none; }
-// Keep a single native scrollbar beneath company/fund tables. Touch and
-// trackpad scrolling remain available; mobile cards need no duplicate bar.
+// Keep a single native scrollbar beneath desktop company/fund tables.
 .svdex-companies-page .svdex-companies-grid .horizontal-scroll-sync__top-scroll { display: none; }
 
-// Native header typography, with the filter controls in Discourse's own menu.
-:is(.svdex-companies-page, .svdex-people-table, .svdex-product-directory) .svdex-company-column-trigger {
-  padding: 0;
-  min-height: 0;
-  font: inherit;
-  color: inherit;
-  &.--filtered { color: var(--tertiary); }
-  .d-icon { font-size: var(--font-down-2); }
-}
 .svdex-company-column-options { max-height: 24em; overflow-y: auto; }
 .svdex-company-choice-mark { width: var(--d-sidebar-section-link-prefix-width); flex-shrink: 0; }
-.svdex-company-filter-fields {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-  label { margin: 0; }
-  .select-kit { width: 100%; }
-}
-.svdex-company-filters-modal .svdex-company-sort-control {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
 .svdex-company-search-modal input { width: 100%; margin: 0; }
-.svdex-company-mobile-controls { display: flex; gap: var(--space-2); }
 .mobile-view .svdex-companies-page .directory-controls .inline-form {
   display: flex;
   width: auto;
@@ -372,10 +376,7 @@
     overflow: hidden;
   }
   > br { display: none; }
-  > .svdex-home-listing-secondary { display: block; }
 }
-// A topic header, like its feed row, needs only the native category color cue.
-#topic-title .topic-category:has(> .badge-category__wrapper) .svdex-tag-marker { display: none; }
 
 .svdex-organization-reference { display: block; white-space: normal; }
 .svdex-organization-reference__role { color: var(--primary-medium); }
@@ -424,7 +425,105 @@
   }
 }
 
-// People shares native responsive directory rows, type and mobile leaders.
+.mobile-view .svdex-companies-table:not(.svdex-company-screener) {
+  .svdex-organization-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+
+    > .directory-table__cell:first-child {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-inline-size: 0;
+      padding: 0;
+    }
+
+    .user-info { align-items: flex-start; }
+    .user-info .name-line {
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      :is(.name-wrapper, .username-wrapper .username) {
+        white-space: normal;
+      }
+    }
+    .svdex-company-profile-identity {
+      .name-line { display: block; }
+      .name-wrapper {
+        display: flex;
+        align-items: center;
+        min-block-size: 2rem;
+      }
+    }
+  }
+
+  .svdex-directory-fact {
+    grid-area: auto;
+    display: flex;
+    align-items: baseline;
+    align-self: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: 0;
+    order: 0;
+    overflow-wrap: anywhere;
+
+    .directory-table__label {
+      min-inline-size: 0;
+      padding: 0;
+      display: flex;
+      align-self: baseline;
+      flex: 1 1 auto;
+      gap: var(--space-1);
+      overflow: visible;
+      font-size: var(--font-down-1);
+      white-space: normal;
+      span {
+        margin: 0;
+        overflow: visible;
+        white-space: normal;
+      }
+      &::after {
+        content: "";
+        flex: 1 1 0;
+        align-self: end;
+        margin-block-end: .32em;
+        border-block-end: 1px dotted var(--primary-low-mid);
+      }
+    }
+    .directory-table__value--user-field {
+      flex: 0 0 auto;
+      align-self: baseline;
+      max-inline-size: 54%;
+      font-size: var(--font-down-1);
+      text-align: end;
+    }
+    .svdex-organization-reference { max-inline-size: 100%; white-space: normal; }
+  }
+
+  .svdex-organization-row:not(.is-expanded) .svdex-directory-fact:not(:is(
+    .svdex-directory-fact--sector, .svdex-directory-fact--strategy,
+    .svdex-directory-fact--people, .svdex-directory-fact--valuation,
+    .svdex-directory-fact--aum, .svdex-directory-fact--fund_life, .svdex-directory-fact--buy_interest
+  )) { display: none; }
+
+  .svdex-organization-row__disclosure {
+    grid-column: 1 / -1;
+    justify-self: end;
+    .btn {
+      min-block-size: 2rem;
+      padding-inline-end: 0;
+      flex-direction: row-reverse;
+      gap: var(--space-1);
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+      font-weight: 600;
+      .d-icon { margin: 0; }
+    }
+  }
+}
+
+// People shares the native directory controls and compact company rows.
 .svdex-people-page {
   .directory-controls {
     align-items: center;
@@ -448,39 +547,89 @@
   .svdex-company-summary {
     flex-basis: 100%;
     contain: inline-size;
-    min-width: 0;
-    color: var(--primary-medium);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    white-space: normal;
+    color: var(--primary-high);
   }
-  .svdex-person-organization, .svdex-person-role { display: block; }
+  :is(.svdex-person-organization, .svdex-person-role) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .svdex-person-estimate { padding: 0; font: inherit; }
 }
-@container directory-table (min-width: 47em) {
-  .svdex-people-table {
-    // Keep labels and values on the same left edge.
-    .directory-table__column-header {
-      justify-content: flex-start;
-      .header-contents { text-align: start; }
 
-      &:last-child { white-space: normal; }
-    }
-    .directory-table__row > .directory-table__cell { align-items: center; }
-    .directory-table__cell--user-field {
-      justify-content: flex-start;
-      align-items: center;
-      min-width: 0;
-    }
-    .directory-table__value--user-field {
-      font-size: var(--font-0);
-      white-space: normal;
-      min-width: 0;
-      overflow-wrap: anywhere;
+.desktop-view .svdex-people-page {
+  .directory-controls.svdex-filter-bar { padding-block-end: 0; }
+  .svdex-people-table { margin-block-start: 0; }
+}
+
+.desktop-view :is(.svdex-people-table, .svdex-company-screener) {
+  --svdex-directory-identity-width: max(13.5rem, 39cqi);
+  grid-template-columns: var(--svdex-directory-identity-width) var(--svdex-directory-tracks);
+}
+
+.svdex-profile-row-link {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover > :is([role="rowheader"], [role="cell"]) { background-color: var(--d-hover); }
+  }
+}
+
+.desktop-view .svdex-people-table {
+  --svdex-track-organizations: minmax(10.25rem, 1.25fr);
+  --svdex-track-roles: minmax(9.25rem, 1fr);
+  --svdex-track-history: minmax(11rem, 1.3fr);
+  --svdex-track-location: minmax(9.25rem, 1.25fr);
+  --svdex-track-age: minmax(2.75rem, .5fr);
+  --svdex-track-money: minmax(8.75rem, 1.1fr);
+
+  .directory-table__column-header {
+    padding-inline: var(--space-2);
+    .header-contents { white-space: normal; text-wrap: balance; }
+    &.svdex-person-fact--age {
+      padding-inline: 0;
+      .header-contents { white-space: nowrap; }
     }
   }
+  .directory-table__value--user-field {
+    font-size: var(--font-0);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    text-align: center;
+  }
+  .directory-table__row > .svdex-person-fact--location { padding-inline: var(--space-1); }
+}
+
+@container directory-table (width < 58.5rem) {
+  .desktop-view .svdex-people-table {
+    --svdex-track-organizations: minmax(8.75rem, 1.3fr);
+    --svdex-track-roles: minmax(7.25rem, 1fr);
+    --svdex-track-history: minmax(9rem, 1.4fr);
+    --svdex-track-money: minmax(8.75rem, 1fr);
+  }
+}
+.svdex-people-table .svdex-person-fact--location .directory-table__value--user-field {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svdex-companies-table[aria-label="Companies"] .svdex-directory-fact--location {
+  .directory-table__value--user-field {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.svdex-affiliation-popover {
+  max-inline-size: min(22rem, 85vw);
+  max-block-size: min(24rem, 60dvh);
+  overflow: auto;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+
+  h3 { margin-block: 0 var(--space-2); }
+  ul { margin: 0; padding-inline-start: 1.25em; }
+  li + li { margin-block-start: var(--space-1); }
 }
 // The same compact layout follows viewport width on phones and the actual
 // available directory width when a desktop sidebar leaves less room.
@@ -488,28 +637,21 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: var(--space-2);
-    .period-controls { grid-column: 1; grid-row: 1; }
+    .period-controls { grid-column: 1 / -1; grid-row: 1; }
     .inline-form { display: contents; }
     .filter-name { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
     .svdex-people-filter-control { grid-column: 2; grid-row: 2; }
     .svdex-company-application { grid-column: 3; grid-row: 2; justify-self: end; }
 
 }
-@media (max-width: 600px) {
-  .svdex-people-page .directory-controls { @include svdex-people-compact-controls; }
+.mobile-view .svdex-people-page .directory-controls {
+  @include svdex-people-compact-controls;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  .svdex-search-trigger { grid-column: 1; grid-row: 2; }
 }
 @container (max-width: 45rem) {
   .desktop-view .svdex-people-page .directory-controls { @include svdex-people-compact-controls; }
 }
-// Share the compact native card treatment used by Funds: long professional
-// facts can use available row space instead of reserving half for short labels.
-@container directory-table (max-width: 47em) {
-  .svdex-people-table {
-    .directory-table__label { flex: 1 0 0; min-width: 7em; }
-    .directory-table__value--user-field { flex: 0 1 auto; max-width: 70%; }
-  }
-}
-
 // Discovery attribution lives in native profile Summary/Activity, not catalog rows.
 .svdex-discovery-attribution, .svdex-discovery-count { color: var(--primary-medium); font-size: var(--font-down-1); font-weight: normal; }
 :is(.svdex-discoveries-summary, .svdex-affiliations-summary) {
@@ -559,42 +701,1083 @@
   align-items: flex-start;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
-  h1 { margin-bottom: var(--space-2); }
+  margin-bottom: var(--space-4);
+  .svdex-profile-heading {
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+  }
+  .svdex-independent-company-actions { align-self: start; margin-inline-start: auto; }
+  .svdex-profile-heading__text { min-inline-size: 0; overflow-wrap: anywhere; }
+  h1 { margin: 0; }
+
+  @media (width <= 48rem) {
+    row-gap: var(--space-1);
+    margin-block-end: var(--space-2);
+  }
+}
+.svdex-profile-byline { margin: var(--space-1) 0 0; color: var(--primary-high); }
+.svdex-profile-key-people {
+  margin-block-start: var(--space-1);
+  font-size: var(--font-down-1);
+
+  .svdex-profile-key-people-label { color: var(--primary-high); margin-inline-end: var(--space-1); }
+  .svdex-profile-key-people-names .svdex-organization-reference { display: inline; }
+}
+.svdex-profile-editor textarea { inline-size: 100%; box-sizing: border-box; resize: vertical; }
+.svdex-profile-editor-people { margin-block: var(--space-3) 0; border: 0; padding: 0; min-inline-size: 0; }
+.svdex-profile-editor-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-2);
+  input { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+}
+.svdex-profile-description {
+  max-inline-size: 72ch;
+  margin-block-end: var(--space-5);
+  p { margin: 0; }
+  p + p { margin-block-start: var(--space-3); }
 }
 .svdex-independent-company-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+
+  &:empty { display: none; }
 }
 
-.svdex-product-directory-page .list-controls .category-breadcrumb { display: none; }
+.svdex-follow-entity .svdex-follow-pending { visibility: hidden; }
 
-.svdex-product-directory {
-  .horizontal-scroll-sync__top-scroll { display: none; }
-  .user-info { margin: 0; }
-
-  .svdex-product-directory-description {
-    flex-basis: 100%;
-    min-width: 0;
-    color: var(--primary-medium);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.mobile-view .svdex-independent-company-header {
+  .svdex-profile-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
   }
 
-  .directory-table__cell--user-field a { color: var(--tertiary); }
+  .svdex-profile-heading:has(> .svdex-profile-logo) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .svdex-profile-logo { grid-area: 1 / 1 / span 2; margin-inline-end: var(--space-1); }
+  .svdex-profile-heading__text { display: contents; }
+  h1 { grid-area: 1 / -3; align-self: center; overflow-wrap: anywhere; }
 
-  .directory-table__column-header > .btn-flat {
-    padding: 0;
-    min-height: 0;
+  :is(.svdex-profile-key-people, .svdex-profile-byline) {
+    grid-column: -3 / -1;
+    grid-row: 2;
+    margin-block-start: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .svdex-independent-company-actions {
+    grid-area: 1 / -2;
+    min-inline-size: 0;
+    justify-content: end;
+  }
+  .svdex-follow-entity .btn { min-inline-size: 6.25rem; }
+}
+
+.svdex-profile-tools {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--content-border-color);
+  column-gap: var(--space-1);
+
+  > .btn { padding-inline: var(--space-2); }
+}
+
+@media (width <= 24rem) {
+  .mobile-view .svdex-person-contact .d-button-label { display: none; }
+}
+
+
+// Keep the name on its own line in native directory rows.
+:is(.svdex-companies-table, .svdex-people-table) {
+  .user-info {
+    min-inline-size: 0;
+    margin-block: 0;
+    align-items: center;
+
+    .user-image img.avatar { inline-size: 32px; block-size: 32px; }
+    .user-detail, .name-line { min-inline-size: 0; }
+    .name-line { gap: 2px; line-height: 1.25; }
+    .name-wrapper, .svdex-company-summary {
+      display: block;
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .svdex-company-summary { font-size: var(--font-down-1); }
+    .title:empty { display: none; }
+  }
+}
+
+.svdex-companies-table[aria-label="Companies"] .user-info .svdex-company-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.svdex-companies-table.svdex-company-screener, .svdex-people-table) {
+  .user-info {
+    column-gap: var(--space-3);
+
+    .svdex-company-summary {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [role="rowheader"] {
+    gap: var(--space-1);
+    > .user-info { flex: 1; }
+  }
+}
+
+.svdex-directory-compact-details.btn {
+  display: none;
+  flex: none;
+  min-block-size: 2rem;
+  padding-inline: var(--space-1);
+  .d-icon { color: var(--primary-high); }
+}
+
+.svdex-companies-table.svdex-company-screener {
+  .directory-table__value--user-field { white-space: nowrap; }
+  :is(.svdex-directory-fact--strategy, .svdex-directory-fact--sector) .directory-table__value--user-field {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .directory-table__cell--user-field a { color: inherit; }
+  .directory-table__cell--user-field a:hover { color: var(--tertiary); text-decoration: underline; }
+  .svdex-directory-fact--people .directory-table__value--user-field {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}
+
+.svdex-reference-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.25;
+}
+
+.svdex-reference-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.svdex-reference-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svdex-reference-more.btn {
+  flex: none;
+  min-block-size: 1.5rem;
+  margin-block: -.125rem;
+  padding: 0;
+  font-size: inherit;
+  color: var(--tertiary);
+
+  &:hover, &:focus-visible { text-decoration: underline; }
+}
+
+.dropdown-menu.svdex-reference-menu {
+  max-inline-size: min(22rem, 85vw);
+  max-block-size: min(24rem, 60dvh);
+  overflow: auto;
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  .dropdown-menu__item > .btn,
+  .svdex-reference-menu__text {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--d-sidebar-row-height);
+    block-size: auto;
+    box-sizing: border-box;
+    padding: var(--space-1) var(--d-sidebar-row-horizontal-padding);
+  }
+}
+
+.svdex-directory-compact-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+
+  dt { color: var(--primary-high); }
+  dd { margin: 0; text-align: end; }
+}
+
+.svdex-companies-table {
+  .svdex-column-sort.btn {
+    min-block-size: 0;
+    padding: var(--space-1);
+    column-gap: .45em;
     font: inherit;
     color: inherit;
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
   }
 
-  @media (max-width: 600px) {
-    .directory-table__value--user-field { max-width: 65%; }
+  [aria-sort] > .svdex-column-sort::after {
+    content: "";
+    flex: none;
+    border-inline: .25em solid transparent;
+    border-block-start: .32em solid currentColor;
   }
+
+  [aria-sort="ascending"] > .svdex-column-sort::after { transform: rotate(180deg); }
+}
+
+.desktop-view .svdex-companies-table.svdex-company-screener {
+  --svdex-track-valuation: minmax(5.5rem, 1fr);
+  --svdex-track-buy_interest: minmax(5.25rem, 1fr);
+  --svdex-track-sell_interest: minmax(5rem, 1fr);
+  --svdex-track-open: minmax(5rem, 1fr);
+  --svdex-track-activity: minmax(4.75rem, .8fr);
+  --svdex-track-strategy: minmax(8rem, 1.4fr);
+  --svdex-track-aum: minmax(5rem, 1fr);
+  --svdex-track-people: minmax(8.5rem, 1.15fr);
+  --svdex-track-funding: minmax(5.5rem, 1fr);
+  --svdex-track-sector: minmax(6rem, 1.1fr);
+
+  .directory-table__column-header:first-child {
+    justify-content: flex-start;
+    padding-inline-start: calc(2rem + var(--space-4));
+  }
+
+  .directory-table__column-header:not(:first-child) {
+    padding-inline: var(--space-1);
+    .header-contents { white-space: normal; text-wrap: balance; text-align: center; }
+  }
+
+}
+
+@container directory-table (width < 58.5rem) {
+  .desktop-view .svdex-companies-table.svdex-company-screener {
+    --svdex-track-valuation: minmax(6.75rem, .9fr);
+    --svdex-track-buy_interest: minmax(6.25rem, 1fr);
+    --svdex-track-sell_interest: minmax(6rem, 1fr);
+    --svdex-track-open: minmax(6rem, 1fr);
+
+  }
+}
+
+@container directory-table (width < 50rem) {
+  .desktop-view :is(.svdex-people-table, .svdex-company-screener) {
+    --svdex-directory-identity-width: max(14rem, 34cqi);
+
+    .directory-table__header .directory-table__column-header .header-contents { font-size: var(--font-down-2); }
+    .directory-table__row .user-info {
+      column-gap: var(--space-2);
+      .name-line { font-size: var(--font-down-1); }
+    }
+  }
+
+  .desktop-view .svdex-people-table :is(.svdex-person-fact--roles, .svdex-person-fact--organizations, .svdex-person-fact--history) .directory-table__value--user-field {
+    font-size: var(--font-down-1);
+  }
+
+  .desktop-view .svdex-companies-table.svdex-company-screener {
+    --svdex-track-valuation: minmax(5.5rem, .9fr);
+    --svdex-track-buy_interest: minmax(5.125rem, 1fr);
+    --svdex-track-sell_interest: minmax(5.125rem, 1fr);
+    --svdex-track-open: minmax(5.125rem, 1fr);
+
+
+    .svdex-directory-compact-details.btn { display: inline-flex; }
+    .svdex-directory-fact--people .directory-table__value--user-field { font-size: var(--font-down-1); }
+  }
+}
+
+.mobile-view :is(.svdex-company-screener, .svdex-people-table) {
+  .svdex-directory-compact-details.btn { display: inline-flex; }
+  .directory-table__row .user-info {
+    align-items: center;
+    column-gap: var(--space-2);
+    .name-line .name-wrapper {
+      display: block;
+      min-block-size: 0;
+      white-space: nowrap;
+      > a {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+
+.mobile-view :is(.svdex-mobile-directory-scroll, .svdex-offerings-scroll) {
+  --svdex-mobile-identity-width: clamp(10.5rem, calc(100cqi - 7.5rem), 18rem);
+}
+
+.mobile-view .svdex-mobile-directory-scroll {
+  .horizontal-scroll-sync__content {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .horizontal-scroll-sync__top-scroll { display: none; }
+}
+
+.mobile-view :is(.svdex-company-screener, .svdex-people-table) {
+  display: grid;
+  grid-template-columns: var(--svdex-mobile-identity-width) var(--svdex-directory-tracks);
+
+  &:has([aria-sort]) {
+    --svdex-mobile-identity-width: clamp(9.5rem, calc(100cqi - max(7.5rem, var(--svdex-sorted-track, 0px))), 18rem);
+  }
+
+  .directory-table__header { display: grid; }
+
+  .directory-table__column-header {
+    min-block-size: var(--svdex-listing-heading-height);
+    padding: var(--space-1) .125rem;
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+    line-height: 1.15;
+    white-space: normal;
+
+    &:first-child {
+      justify-content: start;
+      padding-inline: var(--space-2);
+    }
+
+    .header-contents { text-wrap: balance; }
+  }
+
+  .directory-table__row {
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding: 0;
+    border-block-start: 0;
+    border-block-end: 0;
+
+    > :is([role="rowheader"], [role="cell"]) {
+      grid-column: auto;
+      order: 0;
+      border-block-end: 1px solid var(--table-border-color);
+      padding: var(--space-2);
+    }
+
+    > [role="rowheader"] {
+      .user-image { flex-shrink: 0; margin: 0; }
+
+      .name-line .name-wrapper, .name-wrapper > a {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    > [role="cell"] {
+      justify-content: center;
+      font-size: var(--font-down-1);
+    }
+  }
+
+  .directory-table__label { display: none; }
+  .directory-table__value--user-field {
+    max-inline-size: 100%;
+    color: var(--primary-high);
+    text-align: center;
+  }
+}
+
+.mobile-view .svdex-companies-table.svdex-company-screener {
+  --svdex-track-valuation: 4.75rem;
+  --svdex-track-buy_interest: 5.5rem;
+  --svdex-track-sell_interest: 5.5rem;
+  --svdex-track-open: 5.5rem;
+  --svdex-track-activity: 4.5rem;
+  --svdex-track-strategy: 8rem;
+  --svdex-track-aum: 5rem;
+  --svdex-track-people: 9.5rem;
+  --svdex-track-funding: 5.5rem;
+  --svdex-track-sector: 7.25rem;
+
+  :is(.svdex-directory-fact--valuation, .svdex-directory-fact--aum) .directory-table__value--user-field {
+    max-inline-size: 100%;
+  }
+
+}
+
+.mobile-view .svdex-people-table {
+  --svdex-track-organizations: 10rem;
+  --svdex-track-roles: 8.5rem;
+  --svdex-track-history: 10.5rem;
+  --svdex-track-location: 9.5rem;
+  --svdex-track-age: 3.5rem;
+  --svdex-track-money: 8.75rem;
+}
+
+.svdex-people-table .directory-table__column-header.svdex-person-fact--money .header-contents {
+  white-space: nowrap;
+}
+
+.svdex-people-table .directory-table__row > .directory-table__cell--user-field:has(.svdex-person-organization + .svdex-person-organization) {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  .directory-table__value--user-field { text-align: start; }
+}
+
+.svdex-companies-page .svdex-company-screener-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+
+  .svdex-deal-view-bar { margin-block: 0; }
+  .svdex-filter-bar__actions { margin-inline-start: auto; }
+}
+
+.desktop-view .svdex-companies-page .directory-controls.svdex-company-screener-toolbar {
+  padding-block-end: var(--space-2);
+
+  > .svdex-company-view-tabs { flex: 1 1 0; order: -1; }
+}
+
+@container directory-table (min-width: 47em) {
+  :is(.svdex-companies-table, .svdex-people-table) {
+    .directory-table__row > [role="rowheader"],
+    .directory-table__row > [role="cell"] { min-block-size: 52px; padding-block: 6px; box-sizing: border-box; }
+    .directory-table__value--user-field { line-height: 1.3; }
+  }
+}
+
+.svdex-section {
+  padding-block-start: var(--space-3);
+}
+.svdex-section-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  input { flex: 1; margin: 0; min-inline-size: 0; }
+}
+.svdex-section-empty,
+.svdex-secondary-note { color: var(--primary-high); }
+.svdex-secondary-note { margin-block: var(--space-3); font-size: var(--font-down-1); }
+.svdex-secondary-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  thead th {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+    background: var(--primary-very-low);
+  }
+  th, td { padding: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
+  [scope="col"]:first-child { inline-size: 45%; }
+  tr > :not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+  .svdex-section-empty { text-align: start; }
+}
+.svdex-securities-directory {
+  container: svdex-securities-list / inline-size;
+}
+.svdex-securities-list-table {
+  th { box-sizing: border-box; }
+  [scope="col"]:first-child { inline-size: 36%; }
+  tbody th { font-weight: 600; }
+  :is(.svdex-securities-compact-field, .svdex-offering-inline-exemption) { display: none; }
+}
+body { --svdex-listing-heading-height: 3.5rem; }
+.mobile-view body { --svdex-listing-heading-height: 2.625rem; }
+
+.svdex-company-screener .directory-table__header {
+  min-block-size: var(--svdex-listing-heading-height);
+}
+
+.svdex-offerings-table {
+  thead tr { block-size: var(--svdex-listing-heading-height); }
+  thead th { white-space: nowrap; }
+  [scope="col"]:first-child { inline-size: 32%; }
+  .svdex-offering-instrument { inline-size: 16%; }
+  .svdex-offering-terms-column { inline-size: 21%; }
+  .svdex-offering-exemption { inline-size: 5.5rem; }
+}
+// Give directory facts and offering rows the same foreground contrast.
+:is(.svdex-companies-page .svdex-companies-table.svdex-company-screener, .svdex-people-page .svdex-people-table)
+  :is(.directory-table__value, .directory-table__value--user-field),
+.svdex-offerings-table tbody :is(th, td:not(.svdex-section-empty)) {
+  color: var(--primary);
+}
+.svdex-secondary-table.svdex-offerings-table tr > :not(:first-child) {
+  text-align: center;
+  vertical-align: middle;
+}
+:is(.svdex-company-screener, .svdex-people-table) .name-wrapper :is(a, .name),
+.svdex-offerings-table tbody th a {
+  color: var(--primary);
+  &:hover { color: var(--tertiary); text-decoration: underline; }
+}
+
+:is(.svdex-company-screener, .svdex-people-table) [role="rowheader"] .user-info .name-line .name-wrapper {
+  :is(a, .name) { font-weight: 500; }
+}
+.svdex-offering-target > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: bottom;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svdex-offering-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-0);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.svdex-offering-identity-text .svdex-security-preview {
+  font-size: var(--font-down-1);
+  font-weight: 400;
+  line-height: 1.25;
+}
+.svdex-offerings-table tbody th { vertical-align: middle; }
+
+.svdex-restricted-deal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-down-1);
+  font-weight: 500;
+
+  .svdex-restricted-deal-preview {
+    flex: 0 0 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+
+  .svdex-restricted-deal-copy {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+
+  .svdex-restricted-deal-name {
+    inline-size: 2.5rem;
+    block-size: .375rem;
+    border-radius: 2px;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+}
+
+.mobile-view .svdex-company-interest-table .svdex-restricted-deal-link {
+  gap: var(--space-1);
+  .svdex-restricted-deal-preview { flex-basis: 1rem; block-size: 1rem; }
+}
+
+@mixin svdex-offering-identity($gap) {
+  .svdex-offering-identity {
+    display: flex;
+    align-items: center;
+    gap: $gap;
+  }
+  .svdex-offering-identity-text { min-inline-size: 0; }
+  .svdex-offering-issuer-mark {
+    display: grid;
+    flex: 0 0 2rem;
+    place-items: center;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--primary-very-low);
+    color: var(--primary-medium);
+  }
+  .svdex-offering-issuer-logo {
+    inline-size: 2rem;
+    block-size: 2rem;
+    object-fit: cover;
+  }
+}
+
+.svdex-offerings-table {
+  @include svdex-offering-identity(var(--space-3));
+}
+
+.mobile-view .svdex-offerings-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.mobile-view .svdex-offerings-table {
+  @include svdex-offering-identity(var(--space-2));
+
+  --svdex-offering-instrument-width: 5.5rem;
+  --svdex-offering-terms-width: 8.5rem;
+  --svdex-offering-target-width: 7.25rem;
+  --svdex-offering-amount-width: 5.5rem;
+  --svdex-offering-exemption-width: 5.5rem;
+  inline-size: calc(var(--svdex-mobile-identity-width) + var(--svdex-offering-instrument-width)
+    + var(--svdex-offering-terms-width) + var(--svdex-offering-target-width)
+    + var(--svdex-offering-amount-width) + var(--svdex-offering-exemption-width));
+
+  [scope="col"]:first-child { inline-size: var(--svdex-mobile-identity-width); }
+  .svdex-offering-instrument { inline-size: var(--svdex-offering-instrument-width); }
+  .svdex-offering-terms-column { inline-size: var(--svdex-offering-terms-width); }
+  .svdex-offering-target { inline-size: var(--svdex-offering-target-width); }
+  .svdex-offering-amount { inline-size: var(--svdex-offering-amount-width); }
+  .svdex-offering-exemption { inline-size: var(--svdex-offering-exemption-width); }
+
+  td { font-size: var(--font-down-1); }
+  td.svdex-offering-instrument {
+    padding-inline: var(--space-1);
+    overflow-wrap: normal;
+  }
+  tbody th { vertical-align: middle; }
+  .svdex-offering-identity-text {
+    font-size: var(--font-down-1);
+    line-height: 1.25;
+  }
+}
+
+@container svdex-securities-list (width >= 46rem) {
+  .svdex-offerings-table:has(.svdex-offering-issuer-logo) {
+    [scope="col"]:first-child { inline-size: 34%; }
+    .svdex-offering-terms-column { inline-size: 18%; }
+
+    :is(thead, tbody) th:first-child { padding-inline-start: var(--space-2); }
+
+  }
+}
+
+@container svdex-securities-list (max-width: 42rem) {
+  .svdex-securities-list-table :is(th, td) { padding-inline: var(--space-2); }
+  .desktop-view .svdex-offerings-table {
+    .svdex-offering-instrument { inline-size: 18%; }
+    .svdex-offering-terms-column { inline-size: 22%; }
+    .svdex-offering-exemption { display: none; }
+    .svdex-offering-inline-exemption { display: block; }
+  }
+}
+@container svdex-securities-list (max-width: 34rem) {
+  .desktop-view .svdex-offerings-table {
+    [scope="col"]:first-child { inline-size: 53%; }
+    .svdex-offering-terms-column { inline-size: auto; }
+    .svdex-securities-wide-field { display: none; }
+    .svdex-securities-compact-field { display: block; }
+  }
+}
+.desktop-view :is(.svdex-companies-table, .svdex-people-table) .directory-table__header {
+  background: var(--primary-very-low);
+
+  .directory-table__column-header {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: 500;
+  }
+}
+
+.svdex-secondary-class {
+  display: block;
+  font-size: var(--font-down-1);
+  font-weight: normal;
+  color: var(--primary-high);
+}
+.svdex-securities-list-table .svdex-security-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.svdex-security-detail-header { margin-block: var(--space-4); }
+.svdex-security-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+
+  h1, .svdex-listing-contact { margin: 0; }
+}
+.svdex-security-detail-header > p { margin-block: var(--space-2) 0; }
+.mobile-view .svdex-security-title-row h1 { font-size: var(--font-up-2); line-height: var(--line-height-large); }
+.svdex-issuer-inline-nav {
+  padding-block: var(--space-2);
+
+  + .svdex-section {
+    padding-block-start: 0;
+    :is(.svdex-issuer-updates-list, .svdex-people-table) { margin-block-start: 0; }
+  }
+}
+.mobile-view .svdex-issuer-inline-nav {
+  margin-block: 0;
+  padding-block-start: 0;
+
+  &:has(+ .svdex-section) {
+    margin-block-end: 0;
+    padding-block-end: 0;
+  }
+
+  + .svdex-section:is(.users-directory, :has(> .svdex-securities-directory)) {
+    padding-block-start: var(--space-2);
+  }
+}
+
+.mobile-view #main-outlet:has(.svdex-issuer-inline-nav) {
+  .svdex-company-market-profile .svdex-market-board + .svdex-market-board {
+    border-block-start: 0;
+  }
+  .svdex-profile-tools {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+}
+
+.svdex-issuer-sidebar .svdex-issuer-return {
+  display: flex;
+  width: fit-content;
+  margin-block-start: var(--space-1);
+  border-radius: var(--d-border-radius);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+
+  &:hover, &:focus-visible { background: var(--d-sidebar-highlight-background); }
+}
+body:has(#d-sidebar .svdex-issuer-sidebar) .svdex-issuer-inline-nav { display: none; }
+.svdex-offering-profile .svdex-listing-contact { margin: 0; }
+.svdex-public-interest-note {
+  margin-block: 0 var(--space-3);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+.svdex-security-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.svdex-security-interest-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.svdex-security-interest-side {
+  border-block-start: 1px solid var(--table-border-color);
+  padding-block-start: var(--space-3);
+
+  > .svdex-section-empty { margin-block: var(--space-3); }
+}
+.svdex-security-interest-side-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+
+  h2 { margin: 0; font-size: var(--font-up-1); }
+  .btn { font-size: var(--font-down-1); }
+}
+.svdex-security-interest-total { color: var(--primary-high); font-variant-numeric: tabular-nums; }
+.svdex-discovery-review {
+  .svdex-report-review :is(textarea, input:not([type="checkbox"]), select) { width: 100%; box-sizing: border-box; }
+  .svdex-report-history { margin-inline-start: 0; list-style: none; }
+  .svdex-report-history li { margin-block: var(--space-2); overflow-wrap: anywhere; }
+}
+.svdex-discovery-matches { margin-inline-start: 0; list-style: none; }
+@media (width <= 40rem) {
+  .svdex-secondary-table th, .svdex-secondary-table td { padding-inline: var(--space-2); }
+  .svdex-security-interest-sides { grid-template-columns: minmax(0, 1fr); }
+}
+
+:is(.svdex-companies-table, .svdex-people-table) .user-info {
+  .title { display: none; }
+  .details { min-inline-size: 0; }
+  .svdex-company-summary { margin-block-start: 1px; }
+}
+// Keep a compact, horizontally scrollable table at desktop widths where an
+// open filter sidebar would otherwise switch it to the phone card layout.
+@container directory-table (max-width: 47em) {
+  .desktop-view :is(.svdex-companies-table, .svdex-people-table) {
+    display: grid;
+
+    .directory-table__header { display: grid; }
+    .directory-table__row {
+      grid-template-columns: subgrid;
+      padding: 0;
+      gap: 0;
+      border: 0;
+    }
+    .directory-table__row > [role="rowheader"],
+    .directory-table__row > [role="cell"] {
+      order: 0;
+      grid-column: auto;
+      inline-size: auto;
+      min-block-size: 52px;
+      padding: 6px var(--space-2);
+      border-block-end: 1px solid var(--table-border-color);
+      justify-content: center;
+    }
+    .directory-table__label { display: none; }
+    .directory-table__value--user-field { color: var(--primary-high); max-inline-size: 100%; }
+  }
+}
+
+.svdex-company-profile-summary.svdex-company-market-profile {
+  .svdex-market-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-3) var(--space-6);
+    margin-block-end: var(--space-4);
+
+    > .svdex-profile-description { margin: 0; }
+    > .svdex-company-profile-activity { display: contents; }
+    > .svdex-profile-description, .svdex-organization-details { grid-column: 1; }
+    .svdex-company-profile-updates { grid-area: 1 / 2; }
+    .svdex-company-profile-offerings { grid-area: 2 / 2; }
+    &:has(> .svdex-profile-description) .svdex-organization-details { grid-row: 2; }
+  }
+
+  .svdex-organization-details { margin: 0; }
+  .svdex-organization-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+
+    > div { display: block; padding: 0; border: 0; }
+    dt { color: var(--primary-high); font-size: var(--font-down-1); }
+    dd { font-weight: 550; }
+  }
+
+  .stats-title { text-transform: none; }
+
+  .svdex-company-facts-source { font-size: var(--font-down-1); color: var(--primary-high); margin-block: var(--space-3) 0; }
+
+  @media (width >= 70rem) {
+    .svdex-organization-facts {
+      grid-template-columns: repeat(5, minmax(0, max-content));
+      justify-content: space-between;
+    }
+  }
+
+  @media (width <= 48rem) {
+    .svdex-market-overview {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      margin-block-end: var(--space-4);
+      :is(.svdex-company-profile-offerings, .svdex-company-profile-updates, .svdex-organization-details) { grid-area: auto; }
+      &:has(> .svdex-profile-description) .svdex-organization-details { grid-row: auto; }
+    }
+    .svdex-organization-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (width > 48rem) {
+    .svdex-offering-overview .svdex-organization-facts {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, max-content);
+      grid-auto-flow: column;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.svdex-company-profile-summary {
+  .svdex-company-profile-activity { display: grid; gap: var(--space-3); }
+  .svdex-company-profile-section-heading,
+  .svdex-company-profile-references {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+
+    .stats-title { inline-size: auto; margin: 0; font-size: var(--font-0); }
+    .more { font-size: var(--font-down-1); }
+    p { margin: 0; }
+  }
+  .svdex-company-profile-section-heading { justify-content: space-between; }
+  :is(.svdex-company-profile-updates, .svdex-company-profile-offerings) .svdex-section-empty {
+    margin: var(--space-1) 0 0;
+  }
+  .svdex-company-profile-offerings li { margin: 0; }
+  .svdex-company-profile-references {
+    margin-block-start: var(--space-3);
+    scroll-margin-block-start: calc(var(--header-offset, 4rem) + var(--space-3));
+
+    .stats-title { color: var(--primary-high); font-size: var(--font-down-1); }
+  }
+}
+
+.svdex-profile-topic-links {
+  list-style: none;
+  margin: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-block: var(--space-1);
+  }
+
+  time { color: var(--primary-high); font-size: var(--font-down-1); }
+}
+
+.svdex-company-market {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-5);
+  margin-block-end: var(--space-6);
+
+  @media (width <= 40rem) { gap: var(--space-4); }
+}
+
+.svdex-company-market.svdex-offering-buy-board {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(24rem, calc((100% - var(--space-5)) / 2))), 1fr));
+  border-block-start: 1px solid var(--table-border-color);
+
+  > .svdex-market-board { border-block-start: 0; }
+}
+
+.svdex-offering-information {
+  min-inline-size: 0;
+  padding-block-start: var(--space-3);
+  overflow-wrap: anywhere;
+
+  h2 { margin: 0 0 var(--space-3); font-size: var(--font-up-1); }
+  .svdex-offering-information-copy > :first-child { margin-block-start: 0; }
+  .svdex-offering-information-copy > :last-child { margin-block-end: 0; }
+}
+
+.svdex-market-board {
+  min-width: 0;
+  border-block-start: 1px solid var(--table-border-color);
+  scroll-margin-block-start: calc(var(--header-offset, 4rem) + var(--space-3));
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+
+    h2 { font-size: var(--font-up-1); margin: 0; }
+    .svdex-market-post {
+      color: var(--primary-high);
+      font-size: var(--font-down-1);
+      &:hover { color: var(--primary); }
+    }
+  }
+
+  > .svdex-section-empty { margin: 0; }
+
+  .svdex-market-board-empty-with-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--font-down-1);
+  }
+}
+
+.svdex-company-interest-table {
+  [scope="col"]:first-child { inline-size: auto; }
+  [scope="col"]:last-child { inline-size: 9rem; box-sizing: border-box; }
+  td { vertical-align: top; }
+  .svdex-market-title { color: var(--primary); }
+  .svdex-market-title:hover { color: var(--tertiary); }
+  .svdex-market-restricted td { vertical-align: middle; }
+  .svdex-market-entry:has(.svdex-market-details-row) > tr:first-child {
+    border-block-end: 0;
+    > td { padding-block-end: 0; }
+  }
+  .svdex-market-details-row > td {
+    padding-block-start: var(--space-1);
+    vertical-align: bottom;
+  }
+  .svdex-market-amount-placeholder {
+    display: inline-block;
+    inline-size: 2.75rem;
+    block-size: .375rem;
+    border-radius: 2px;
+    background: var(--primary-low-mid);
+    filter: blur(2px);
+  }
+  .svdex-market-meta {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .svdex-market-poster {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svdex-market-exemption { flex: none; font-weight: 550; }
+  .svdex-market-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: .25em;
+    flex: none;
+    border-radius: var(--d-border-radius);
+    padding-inline: .25em;
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+    font-weight: 500;
+    .d-icon { font-size: .8em; }
+  }
+  .svdex-market-row-actions {
+    justify-content: flex-end;
+    .btn { min-block-size: 0; padding: 0; font: inherit; }
+  }
+}
+
+.mobile-view .svdex-company-interest-table {
+  [scope="col"]:last-child { inline-size: 7.25rem; }
+  .svdex-market-amount > span { font-size: var(--font-down-1); }
+}
+
+.svdex-person-article {
+  max-inline-size: 72ch;
+  margin-block-end: var(--space-5);
+}
+.svdex-person-article .svdex-discovery-attribution { margin-block-start: var(--space-5); }
+
+.svdex-person-career {
+  section + section { margin-block-start: var(--space-5); }
+  h2 {
+    font-size: var(--font-up-1);
+    margin-block: 0 var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--table-border-color);
+  }
+  ul { margin-block: var(--space-2) 0; }
+  li + li { margin-block-start: var(--space-1); }
+  li > span { color: var(--primary-high); }
+  .svdex-current-affiliation { white-space: nowrap; }
 }
 
 .svdex-topic-logo {
@@ -603,39 +1786,19 @@
   border-radius: 50%;
 }
 
-.btn.svdex-product-upvote {
-  flex: none;
-  align-self: center;
-  min-inline-size: 2.25rem;
-  padding: var(--space-1) var(--space-2);
-  flex-direction: column;
-  gap: 0;
-  border: 1px solid var(--primary-low);
-  border-radius: var(--d-border-radius);
-  font-size: var(--font-down-1);
-  line-height: var(--line-height-small);
-  color: var(--primary-high);
+.topic-list.svdex-compact-topics {
+  margin-block-start: var(--space-1);
 
-  .d-icon { margin: 0; color: inherit; }
-  &.is-voted {
-    color: var(--tertiary);
-    border-color: var(--tertiary-low);
-    background: var(--tertiary-lowest);
+  &:not(.svdex-deals-topics) > .topic-list-header {
+    &:not(:has(.topic-list-header-tab, .bulk-select, .bulk-select-topics)) { display: none; }
+
+    &:not(:has(.topic-list-header-tab)) .topic-list-data {
+      > :is(button:not(.bulk-select), span:not(.bulk-select-topics)) { display: none; }
+    }
   }
 }
 
-.svdex-product-directory-table .btn.svdex-product-upvote {
-  flex-direction: row;
-  gap: var(--space-1);
-}
-
-.mobile-view .svdex-offering-card__identity:has(.svdex-product-upvote) {
-  gap: var(--space-2);
-}
-
-.topic-list.svdex-catalog-topics { margin-block-start: var(--space-1); }
-
-.desktop-view .topic-list.svdex-catalog-topics:has(.svdex-catalog-overview-cell) {
+.desktop-view .topic-list.svdex-compact-topics:has(.svdex-catalog-overview-cell) {
   --svdex-catalog-row-padding: var(--space-2);
   --svdex-catalog-terms-width: clamp(8.5rem, 24vw, 22rem);
   --svdex-catalog-stats-width: 2.75rem;
@@ -643,20 +1806,12 @@
   table-layout: fixed;
 
   .topic-list-header th.default {
-    padding: var(--space-2) var(--svdex-catalog-row-padding);
-    font-size: var(--font-0);
+    padding: var(--svdex-column-heading-block-padding, var(--space-2)) var(--svdex-catalog-row-padding);
+    font-size: var(--svdex-column-heading-font-size, var(--font-0));
     line-height: var(--line-height-large);
     position: relative;
   }
 
-  .svdex-catalog-terms-heading {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: var(--svdex-catalog-row-padding);
-    translate: 0 -50%;
-    inline-size: calc(var(--svdex-catalog-terms-width) + var(--svdex-catalog-stats-width) + var(--svdex-catalog-stats-gap));
-    text-align: start;
-  }
 }
 
 .topic-list.svdex-listing-topics .svdex-listing-topic {
@@ -671,7 +1826,7 @@
   }
 }
 
-.desktop-view .svdex-catalog-topics .svdex-catalog-overview-cell {
+.desktop-view .svdex-compact-topics .svdex-catalog-overview-cell {
   padding: 0;
 
   .latest-topic-list-item {
@@ -680,8 +1835,10 @@
     border-block-end: 0;
     line-height: var(--line-height-large);
 
-    .main-link { min-width: 0; }
+    .main-link { flex: 1 1 auto; min-width: 0; max-width: none; }
     .top-row { margin-block-end: 0; font-size: inherit; }
+    .bottom-row { flex-wrap: wrap; row-gap: 0; }
+    .topic-poster img.avatar { width: 48px; height: 48px; }
     a.title { padding: 0; font-weight: bold; }
     .topic-stats { align-self: center; }
   }
@@ -715,8 +1872,6 @@
   }
 
   .latest-topic-list-item:has(.svdex-catalog-row-terms) {
-    .main-link { flex: 1 1 auto; min-width: 0; max-width: none; }
-
     .topic-stats {
       display: grid;
       grid-template-columns: var(--svdex-catalog-terms-width) var(--svdex-catalog-stats-width);
@@ -747,21 +1902,12 @@
 }
 
 @container (max-width: 47em) {
-  .desktop-view .topic-list.svdex-catalog-topics:has(.svdex-catalog-overview-cell) {
+  .desktop-view .topic-list.svdex-compact-topics:has(.svdex-catalog-overview-cell) {
     --svdex-catalog-row-padding: var(--space-3);
-    .topic-list-header:not(:has(button, .svdex-catalog-terms-heading)) { display: none; }
     .svdex-catalog-overview-cell .latest-topic-list-item {
       padding-block: calc(var(--space-3) + var(--space-2));
     }
   }
-}
-
-// Mobile catalog topics keep the logo beside the title and the preview below.
-.svdex-product-topic .svdex-home-listing-summary {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .mobile-view .topic-list .svdex-offering-mobile-cell {
@@ -817,7 +1963,7 @@
   }
 }
 
-.mobile-view .topic-list.svdex-catalog-topics .svdex-offering-mobile-cell {
+.mobile-view .topic-list.svdex-compact-topics .svdex-offering-mobile-cell {
   padding: calc(var(--space-3) + var(--space-2)) var(--space-3);
 
   .svdex-offering-card__identity {
@@ -835,6 +1981,14 @@
     white-space: nowrap;
     font-size: inherit;
   }
+}
+
+.mobile-view .topic-list.svdex-deals-topics .svdex-offering-mobile-cell .svdex-offering-card__identity {
+  .name-wrapper { display: block; }
+  .raw-topic-link { color: var(--primary); white-space: normal; }
+  :is(.event-date-container, .svdex-listing-title-details) { white-space: nowrap; }
+
+  .svdex-compact-excerpt { order: 0; }
 }
 
 // Keep multiword organization-stat labels intact in native profile summaries.
@@ -868,15 +2022,6 @@
   &__primary { font-size: var(--font-up-2); font-weight: 600; color: var(--primary); }
   &__primary--missing { color: var(--primary-medium); }
   &__secondary { margin-top: var(--space-1); color: var(--primary-high); font-size: var(--font-0); }
-  &--single-line {
-    max-width: none;
-
-    .svdex-offering-terms__secondary {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
   &__progress {
     display: block;
     appearance: none;
@@ -893,20 +2038,57 @@
   }
 }
 
-// Share the native bottom scrolling surface across both desktop directories.
-.desktop-view .svdex-companies-page .svdex-companies-grid .horizontal-scroll-sync__content {
+// Use the native bottom scroll surface for all desktop catalog tables.
+.desktop-view :is(.svdex-companies-page .svdex-companies-grid, .svdex-people-page) .horizontal-scroll-sync__content {
   overflow-x: scroll;
 }
 // Desktop fund facts are short units, not multi-line descriptions. Their
 // intrinsic widths create real overflow rather than wrapping money or dates.
 @container (min-width: 47em) {
-  .svdex-companies-page .svdex-companies-table { min-width: 68rem; }
+  .svdex-companies-page .svdex-companies-table:not(.svdex-company-screener) { min-width: 68rem; }
   .svdex-companies-page .svdex-companies-table[aria-label="Funds"] .directory-table__value--user-field {
     white-space: nowrap;
   }
 }
 
 .svdex-private-access-info { max-width: 48em; h1 .d-icon { font-size: var(--font-down-1); } }
+
+.svdex-compact-excerpt {
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+
+.svdex-compact-topics .svdex-compact-excerpt { order: -1; }
+
+.svdex-compact-topics :is(.svdex-compact-excerpt, .topic-item-metadata) .topic-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--primary-high);
+}
+
+.mobile-view .svdex-compact-topics {
+  .topic-list-item > td:not(.svdex-offering-mobile-cell) {
+    padding: calc(var(--space-3) + var(--space-2)) var(--space-3);
+  }
+  .topic-item-metadata {
+    margin-inline-start: calc(48px + var(--space-4));
+
+    .main-link {
+      inline-size: 100%;
+      max-inline-size: calc(100% - 2rem);
+      font-size: var(--font-down-1);
+      line-height: var(--line-height-large);
+    }
+
+    .raw-topic-link { color: var(--primary); font-weight: bold; }
+    .topic-item-stats { margin-block-start: var(--space-2); }
+  }
+}
 
 .svdex-filter-trigger.has-active-filters { border-color: var(--primary-medium); }
 
@@ -959,28 +2141,9 @@ html:has(body.desktop-view) {
   }
 }
 
-// Home exposes native Tags directly, without a category selector or Filters step.
-.navigation-container:has(.svdex-home-tags) > .category-breadcrumb { display: none; }
-.desktop-view .navigation-container:has(.svdex-home-tags) > .navigation-controls { margin-inline-start: auto; }
-.svdex-home-tags { display: inline-flex; align-items: center; }
-.mobile-view .navigation-container:has(.svdex-home-tags) .navigation-controls {
-  display: contents;
-  > * { order: 2; }
-  > .svdex-home-tags { order: 0; }
-  > :has(#create-topic) { order: 1; }
-}
-
 // SVDEX achievements retain their native silver/bronze badge colors.
 
 .svdex-company-profile-summary {
-  .svdex-company-summary-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    .btn-link { padding-block: var(--space-2); }
-    clear: both;
-    margin: 0;
-  }
   .svdex-company-details-header {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4);
     .stats-title { width: auto; margin: 0; }
@@ -998,13 +2161,56 @@ html:has(body.desktop-view) {
   }
 }
 
-// Keep native calendar button groups together, but let the groups wrap on
-// narrow phones rather than widening the entire Events page.
-@media (max-width: 480px) {
-  .mobile-view .discourse-post-event-upcoming-events .fc-toolbar-chunk {
-    flex-wrap: wrap;
-    gap: 8px;
-    > :not(:first-child) { margin-inline-start: 0; }
+// Share the date row with the Events actions. Keep the native calendar controls.
+.mobile-view #main-outlet:has(#upcoming-events-calendar) {
+  --svdex-calendar-action-space: 6rem;
+
+  .svdex-events-calendar-actions {
+    position: relative;
+    block-size: 0;
+    margin: 0;
+
+    > .navigation-container {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: max-content;
+      z-index: 1;
+      margin: 0;
+    }
+  }
+
+  #upcoming-events-calendar .fc-header-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-auto-rows: minmax(0, auto);
+    align-items: center;
+    justify-content: stretch;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+
+    > .fc-toolbar-chunk { display: contents; }
+
+    .fc-toolbar-title {
+      display: flex;
+      align-items: center;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-block-size: 2.375rem;
+      padding-inline-end: var(--svdex-calendar-action-space);
+      line-height: var(--line-height-small);
+    }
+
+    .fc-button-group {
+      margin-inline: 0;
+      white-space: nowrap;
+    }
+
+    .fc-button { font-size: var(--font-down-1); }
+
+    .fc-button-group:has(.fc-prev-button) { grid-area: 2 / 1; }
+    .fc-button-group:has(.fc-dayGridMonth-button) { grid-area: 2 / 2; justify-self: end; }
+    .fc-button-group:has(.fc-mineEvents-button) { display: none; }
   }
 }
 
@@ -1026,25 +2232,44 @@ nav.post-controls .actions button.post-action-menu__svdex-bid.btn-primary {
   &:has(> div:only-child .deleted-posts) { display: none; }
 }
 
-// Visibility is already stated by the category. Keep the underlying tags for
-// native filtering, and preserve correct separators for first/middle/last tags.
-@each $visibility in public, private {
-  :is(.link-bottom-line, .topic-item-stats__category-tags, .bottom-row, .topic-category, .extra-info-wrapper, .search-category):has(.svdex-category-short--#{$visibility}) {
-    .discourse-tags > li:has(.discourse-tag[data-tag-name="#{$visibility}-offering"]) { display: none; }
-    .discourse-tags > li:has(+ li:last-child .discourse-tag[data-tag-name="#{$visibility}-offering"]) .discourse-tags__tag-separator { display: none; }
-    &:has(.discourse-tags > li:only-child .discourse-tag[data-tag-name="#{$visibility}-offering"]) {
-      .discourse-tags { display: none; }
-      .badge-category__name:has(.svdex-category-short--#{$visibility})::after { content: none; }
-    }
-  }
-}
-
-// Offering visibility is selectable through native tags; avoid a second selector.
-.svdex-offerings-filters .category-breadcrumb > li:has(> .category-drop) { display: none; }
-
 // Nested replies center a narrow reading column by default. Anchor the complete
 // topic at the page edge, retaining native width, avatar gutters and reply depth.
 .desktop-view #topic.nested-view { margin-inline: 0 auto; }
+
+.archetype-regular #main-outlet {
+  :is(#topic-title, .nested-view__header) .topic-category > .badge-category__wrapper,
+  :is(#topic-title, .nested-view__header) .topic-category .list-tags { display: none; }
+
+  .nested-view__op {
+    border: 0;
+    padding: 0;
+    margin-block-end: var(--space-3);
+  }
+  .nested-view__topic-map { display: none; }
+  #topic.nested-view > .nested-view__controls {
+    border-block-start: 1px solid var(--primary-low);
+    border-block-end: 0;
+    padding-block-start: var(--space-2);
+  }
+
+  &:has(.svdex-inline-topic-admin) #topic-footer-buttons { display: none; }
+
+  #topic-footer-buttons {
+    &:not(:has(.toggle-admin-menu)),
+    > :not(.topic-footer-main-buttons),
+    .topic-footer-main-buttons > :not(.topic-footer-main-buttons__actions),
+    .topic-footer-main-buttons__actions > :not(.toggle-admin-menu) { display: none; }
+  }
+}
+
+.mobile-view .archetype-regular #main-outlet .nested-view__op .post-infos .read-state {
+  position: static;
+  margin-inline-start: var(--space-1);
+
+  .d-icon { inset: auto; }
+}
+
+:is(.archetype-regular, .archetype-private_message) .usercard-controls > .compose-pm { display: none; }
 
 // Organization summaries use the native user-summary headings and topic rows,
 // with labeled facts rather than a grid of unrelated account-style counters.
@@ -1089,18 +2314,179 @@ nav.post-controls .actions button.post-action-menu__svdex-bid.btn-primary {
 .svdex-profile-heading p { margin-block-end: 0; }
 .mobile-view .svdex-profile-heading h1 { font-size: var(--font-up-2); line-height: var(--line-height-large); }
 
-// Core Chat removes the sidebar/content gap. Keep the native page gutter on
-// desktop, rather than compensating separately on the Lounge or DM list.
+// Align the Chat and Messages pages with native topic lists.
 .desktop-view body.has-sidebar-page.has-full-page-chat #main-outlet-wrapper {
   column-gap: var(--d-main-content-gap);
 }
 
-.full-page-chat .c-routes.--direct-messages {
-  box-sizing: border-box;
-  padding-block-start: var(--space-4);
+.full-page-chat:has(> #main-chat-outlet > .svdex-chat-list) {
+  border-inline: 0;
+  background: transparent;
 }
 
-.desktop-view .full-page-chat .c-routes.--direct-messages {
+.full-page-chat #main-chat-outlet:has(> .svdex-chat-list) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  block-size: calc(100dvh - var(--main-outlet-offset));
+}
+
+.full-page-chat .svdex-chat-list.c-routes {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  padding-block-start: var(--main-outlet-padding-top);
+  overflow: hidden;
+}
+
+.mobile-view .full-page-chat #main-chat-outlet:has(> .svdex-chat-list) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mobile-view .full-page-chat .svdex-chat-list.c-routes {
+  padding-block-start: 0;
+}
+
+.svdex-chat-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.svdex-chat-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  min-block-size: var(--d-control-height, 2.375rem);
+  padding-block-end: var(--space-2);
+}
+.svdex-chat-panel__nav {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+
+  > .nav-pills { flex-wrap: wrap; }
+  .svdex-chat-find-people.btn { font-size: inherit; }
+}
+
+.svdex-chat-panel__actions {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.mobile-view .svdex-chat-panel__header {
+  --svdex-inbox-control-height: 2.75rem;
+  column-gap: var(--space-1);
+  flex-wrap: nowrap;
+  padding-block-end: 0;
+
+  > .svdex-chat-panel__nav {
+    --svdex-nav-tab-font-size: clamp(.875rem, 4vw, 1rem);
+    --svdex-nav-tab-height: var(--svdex-inbox-control-height);
+    flex: 1 1 0;
+  }
+
+  .svdex-chat-panel__actions:empty { display: none; }
+
+  .chat-channel-list-options-button {
+    min-inline-size: var(--svdex-inbox-control-height);
+    min-block-size: var(--svdex-inbox-control-height);
+    justify-content: center;
+    padding: 0;
+
+    .d-icon { font-size: var(--font-up-1); }
+  }
+
+  @media (width < 22rem) {
+    &:has(.chat-channel-list-filter-toggle) > .svdex-chat-panel__nav {
+      --svdex-nav-tab-font-size: .8125rem;
+      --svdex-nav-tab-padding: var(--space-half);
+    }
+  }
+}
+
+.svdex-chat-panel__body {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  border-block-start: 1px solid var(--content-border-color);
+
+  // The panel header supplies the native list controls above its scroll area.
+  .chat-channel-divider { display: none; }
+  .channels-list-container,
+  .channels-list-container.center-empty-channels-list {
+    height: auto;
+    padding-block-end: 0;
+    overflow: visible;
+  }
+  .empty-state__container { margin: 0; padding: var(--space-4); min-height: 0; }
+  .empty-state__image { display: none; }
+}
+
+.mobile-view .svdex-chat-panel__body { padding-inline: var(--d-wrap-padding-x); }
+
+.mobile-view .full-page-chat .c-routes.--channel > .c-navbar-container > .c-navbar > .c-navbar__back-button {
+  display: none;
+}
+
+.svdex-chat-people { padding: var(--space-3) var(--space-2); }
+.svdex-chat-people__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+  .filter-input-container {
+    flex: 1;
+    min-inline-size: 0;
+    max-inline-size: 24rem;
+  }
+  a { font-size: var(--font-down-1); white-space: nowrap; }
+}
+.svdex-chat-people__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+
+    + li { border-block-start: 1px solid var(--content-border-color); }
+    .btn { font-size: var(--font-down-1); }
+  }
+}
+.svdex-chat-people__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+
+  .chat-user-avatar { flex: none; }
+  .chat-user-display-name {
+    display: grid;
+    min-inline-size: 0;
+    font-size: var(--font-0);
+    line-height: var(--line-height-medium);
+    overflow-wrap: anywhere;
+
+    > span:not(.-first) { color: var(--primary-high); font-size: var(--font-down-1); }
+  }
+}
+#main-chat-outlet:has(> .svdex-chat-list) .c-footer {
+  :is(#c-footer-channels, #c-footer-direct-messages) { display: none; }
+  &:not(:has(.c-footer__item:not(#c-footer-channels, #c-footer-direct-messages))) { display: none; }
+}
+
+.full-page-chat .svdex-chat-panel:has(.direct-message-channels) {
+  .chat-channel-name { font-size: var(--font-0); }
+
   .chat-channel-row__info:has(.chat-channel__last-message) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1118,84 +2504,57 @@ nav.post-controls .actions button.post-action-menu__svdex-bid.btn-primary {
   }
 }
 
-// Lounge retains the native chat shell, with a non-scrolling Discussions toolbar.
-.svdex-discussion-chat-navigation {
-  flex: 0 0 auto;
-  padding: var(--space-4) 0 0;
-  .navigation-container { margin-block-end: var(--space-4); }
-  .navigation-controls, .category-breadcrumb { display: none; }
-}
-html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigation) {
-  height: calc(var(--composer-vh, 1dvh) * 100 - var(--main-outlet-offset, 0px));
-  min-height: 0;
-  > .full-page-chat { flex: 1 1 0; height: auto; grid-template-rows: minmax(0, 1fr); }
-  #main-chat-outlet { height: 100%; max-height: 100%; }
-  .c-routes.--channel { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-  .c-navbar-container { flex-shrink: 0; }
-  .chat-channel { flex: 1 1 0; min-height: 0; height: auto; }
+.mobile-view .svdex-chat-panel {
+  --channel-list-avatar-size: 32px;
+  .chat-channel-row__content { padding-inline: var(--space-2); gap: var(--space-2); }
 }
 
-.svdex-offering-bid-modal textarea { width: 100%; box-sizing: border-box; }
-.svdex-bid-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.svdex-directory-interest-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
 
-// Directory totals are entry points to the viewer's own indication, never a
-// public order book. Preserve native numeric typography and distinguish links.
-.svdex-companies-table .svdex-directory-interest {
-  padding: 0; min-width: 2em; min-height: 0; font: inherit; color: var(--primary-high);
-  text-decoration: underline; text-decoration-color: var(--primary-low-mid);
-  text-underline-offset: 0.2em;
-  &:hover, &:focus-visible { color: var(--tertiary); text-decoration-color: currentColor; }
+  > .svdex-interest-action-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .btn {
+    --d-button-default-text-color: var(--interest-action-label);
+    --d-button-default-text-color--hover: var(--interest-action-label);
+    --d-button-default-bg-color: var(--interest-action-fill);
+    --d-button-default-bg-color--hover: var(--interest-action-hover);
+    min-block-size: 2.25rem;
+    border: 1px solid var(--interest-action-fill);
+
+    .d-button-label { flex: 1; text-align: center; }
+    &:focus-visible { position: relative; z-index: 1; }
+  }
+
+  .svdex-interest-action--buy {
+    --interest-action-fill: light-dark(#e3ebf3, #293a4a);
+    --interest-action-label: light-dark(#314b62, #d5e6f5);
+    --interest-action-hover: light-dark(#d4e1ed, #354b5f);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .svdex-interest-action--sell {
+    --interest-action-fill: light-dark(#f2e7e3, #493332);
+    --interest-action-label: light-dark(#713f36, #f1d9d4);
+    --interest-action-hover: light-dark(#ebd9d3, #5c403d);
+    border-inline-start: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
 }
 .category-events :is(.navigation-container, .svdex-listing-filters-modal) .category-breadcrumb > li:has(> .category-drop) { display: none; }
 
-.svdex-companies-table .svdex-directory-interest--unknown { text-decoration: none; }
-
 // Owner-only financial activity uses native topic-list typography and controls.
-.svdex-interest-activity {
-  .svdex-interest-filters { gap: .5em; margin-bottom: 1em; flex-wrap: wrap; }
-  .svdex-interest-list {
-    .main-link { width: 100%; font-size: var(--font-0); .title { font-size: var(--font-up-1); } }
-    th, td { padding-left: .75em; padding-right: .75em; }
-    th:first-child, td:first-child { padding-left: 0; }
-    th:last-child, td:last-child { padding-right: 0; }
-    .svdex-interest-meta { color: var(--primary-medium); font-size: var(--font-down-1); margin-top: .25em; }
-    .svdex-interest-terms { width: auto; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-    th { font-size: var(--font-down-1); color: var(--primary-medium); font-weight: normal; }
-    .svdex-interest-amount, .svdex-interest-state, .svdex-interest-date { white-space: nowrap; color: var(--primary-medium); font-variant-numeric: tabular-nums; }
-    .svdex-interest-amount { color: var(--primary-high); }
-    .svdex-interest-state, .svdex-interest-date { font-size: var(--font-down-1); }
-    .svdex-interest-actions { white-space: nowrap; }
-  }
-}
-.mobile-view .svdex-interest-list {
-  display: block;
-  tbody { display: block; }
-  thead { display: none; }
-  tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75em; padding: 1em 0; }
-  td { padding: .2em 0; max-width: none; min-width: 0; }
-  .main-link { grid-column: 1 / -1; }
-  .svdex-interest-meta { display: none; }
-  .svdex-interest-terms { -webkit-line-clamp: 1; font-size: var(--font-down-1); color: var(--primary-medium); }
-  .svdex-interest-amount { grid-column: 1 / -1; text-align: start; }
-  .svdex-interest-state { grid-column: 1 / -1; justify-self: start; text-align: start; }
-  .svdex-interest-date { grid-column: 1; align-self: center; }
-  .svdex-interest-actions { grid-column: 2; justify-self: end; }
-  .svdex-interest-action-buttons .btn { font-size: var(--font-down-1); padding: .25em .5em; }
-}
-
-// Keep application fields aligned without changing other native forms.
-.svdex-company-application-modal .control-group :is(input, textarea) { width: 100%; }
-.svdex-private-access-notice a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: .15em;
-  white-space: nowrap;
-}
-
 // A persistent sidebar can leave a desktop directory as narrow as a tablet.
 // Follow the available content width instead of keeping a desktop-size input.
 :is(.svdex-companies-page, .svdex-people-page) .users-directory { container-type: inline-size; }
-.desktop-view .svdex-company-search-trigger { display: none; }
+:is(.svdex-companies-page, .svdex-people-page) .svdex-search-trigger { display: none; }
 @container (max-width: 55rem) {
   .desktop-view .svdex-companies-page {
     .directory-controls {
@@ -1204,14 +2563,87 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
       .period-controls { gap: 0 var(--space-2); }
       .filter-name { display: none; }
     }
-    .svdex-company-directory-tools {
-      max-width: 100%;
-      margin-inline-start: auto;
-      gap: var(--space-2);
-    }
-    .svdex-company-directory-tools .inline-form { margin: 0; align-items: center; }
-    .svdex-company-search-trigger { display: inline-flex; }
+    .svdex-search-trigger { display: inline-flex; }
     .svdex-company-application { white-space: nowrap; }
+  }
+}
+
+.mobile-view :is(.svdex-companies-page, .svdex-people-page) .directory-controls {
+  .filter-name { display: none; }
+  .svdex-search-trigger { display: inline-flex; }
+}
+
+.svdex-listing-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+
+  > .svdex-listing-message {
+    --d-button-flat-text-color--hover: var(--d-button-flat-text-color);
+    --d-post-control-text-color: var(--d-button-flat-text-color);
+    --d-post-control-text-color--hover: var(--d-button-flat-text-color--hover);
+    --d-post-control-background--hover: var(--d-button-flat-bg-color--hover);
+  }
+}
+
+.mobile-view .post-controls > .actions:has(> .svdex-listing-contact) {
+  flex-wrap: wrap;
+  inline-size: 100%;
+
+  > .svdex-listing-contact {
+    flex: 0 0 100%;
+    order: -1;
+    margin: 0 0 var(--space-2);
+
+    > .btn { margin: 0; }
+  }
+}
+.svdex-owned-listings {
+  padding-block-end: var(--space-2);
+
+  .svdex-owned-rows {
+    margin: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--table-border-color);
+  }
+  .svdex-deal-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3) 0;
+    border-block-end: 1px solid var(--table-border-color);
+
+    &:first-child { padding-block-start: var(--space-2); }
+  }
+  .svdex-deal-list-row__title { min-inline-size: 0; overflow-wrap: anywhere; }
+  .svdex-deal-list-row__summary {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  time { color: var(--primary-high); font-size: var(--font-down-1); white-space: nowrap; }
+}
+
+.svdex-owned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+
+  .svdex-owned-more {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+    font-size: var(--font-down-1);
+    font-weight: 500;
+    color: var(--primary-high);
+
+    &:hover, &:focus-visible { color: var(--primary); text-decoration: underline; }
   }
 }
 
@@ -1220,7 +2652,7 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 .desktop-view :is(.list-controls, .list-container.--topic-list) { container-type: inline-size; }
 @container (max-width: 45rem) {
   .desktop-view {
-    .svdex-home-offer-heading, .svdex-home-offer-details { width: 9rem; }
+    .svdex-home-offer-details { width: 9rem; }
     .svdex-offering-terms {
       min-width: 0;
       max-width: none;
@@ -1238,33 +2670,15 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
   summary { cursor: pointer; color: var(--primary-high); font-size: var(--font-down-1); }
   .svdex-composer-fields { max-height: min(40dvh, 320px); overflow-y: auto; }
 }
-// Required empty fields are not errors before an application is attempted.
-.svdex-company-application-modal:not(:has(.alert-error)) input:invalid {
+// Let the browser show validation when the user submits.
+:is(.svdex-company-application-modal, .svdex-add-record, .svdex-add-security):not(:has(.alert-error))
+  :is(input:not([type="checkbox"]), textarea):invalid {
   border-color: var(--primary-low-mid);
   &:focus { border-color: var(--tertiary); outline-color: var(--tertiary); }
 }
 
-.svdex-interest-modal .control-group :is(input, select) { width: 100%; }
-.svdex-interest-explanation {
-  margin-block: var(--space-3);
-  summary { cursor: pointer; color: var(--primary-high); }
-  p:first-of-type { margin-top: var(--space-2); }
-}
 
-.svdex-interest-modal .control-group .select-kit { width: 100%; }
 
-// Keep offering filters together and search beside tags/create at every desktop width.
-.svdex-offering-filter-group {
-  &, > ul { list-style: none; margin: 0; padding: 0; }
-  > ul { display: flex; align-items: center; gap: var(--space-2); }
-  > ul > li { margin: 0; }
-}
-
-// The mobile dialog keeps its original stacked fields and search-first layout.
-.svdex-mobile-filter-fields {
-  .svdex-offering-filter-group, .svdex-offering-filter-group > ul { display: contents; }
-  > .svdex-company-search-item { order: -1; }
-}
 // Discovery uses the native directory count/search treatment beside its actions.
 .desktop-view {
   .svdex-company-search-item, .svdex-discovery-search {
@@ -1282,7 +2696,6 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
   .navigation-container:has(.svdex-discovery-search) .navigation-controls { align-items: center; gap: var(--space-3); }
   .navigation-container:has(.svdex-discovery-search) .category-breadcrumb { margin-inline-start: auto; }
 }
-.mobile-view .svdex-topic-count { display: none; }
 
 .svdex-discovery-search form { margin: 0; }
 @container (max-width: 55rem) {
@@ -1292,7 +2705,7 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
     .svdex-discovery-search { gap: var(--space-2); }
   }
 }
-// Catalog titles can use the same separate mobile row as native category headings.
+// Catalog titles use the same separate mobile row as native category headings.
 .list-controls .navigation-container:has(> .svdex-catalog-heading) {
   align-items: center;
   justify-content: flex-start;
@@ -1310,14 +2723,24 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 }
 
 .mobile-view .list-controls .navigation-container > .svdex-catalog-heading {
+  flex-basis: 100%;
+  order: -1;
   gap: var(--space-2);
   h2 { font-size: var(--font-up-1); line-height: var(--line-height-large); }
-
-  &.svdex-catalog-heading--separate-mobile {
-    flex-basis: 100%;
-    order: -1;
-  }
 }
+
+// Match the native topic actions, selectors and search in each toolbar.
+.svdex-feed-search-trigger { display: none; }
+.mobile-view .svdex-feed-search-trigger { display: inline-flex; }
+.mobile-view .navigation-container .navigation-controls > .svdex-feed-search-trigger { order: 0; }
+.mobile-view :is(.navigation-container, .directory-controls)
+  :is(.svdex-filter-trigger, .svdex-search-trigger, #create-topic,
+      .svdex-company-application,
+      .svdex-sector-filter .select-kit-header) {
+  min-block-size: 2.375rem;
+}
+.svdex-search-trigger.has-active-search,
+.svdex-sector-filter.has-active-filters .select-kit-header { border-color: var(--primary-medium); }
 
 @media (max-width: 22rem) {
   .mobile-view .list-controls .navigation-container:has(> .svdex-catalog-heading):has(.svdex-mobile-filters) {
@@ -1338,8 +2761,10 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 
 @container (max-width: 47rem) {
   .desktop-view .list-controls .navigation-container:has(> .svdex-catalog-heading) {
+    > .svdex-catalog-heading { flex-basis: 100%; }
     .svdex-discovery-search,
     > .category-breadcrumb:has(.svdex-company-search-item) { display: none; }
+    .svdex-feed-search-trigger { display: inline-flex; }
   }
 }
 
@@ -1351,32 +2776,15 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 // Native Latest/Top tabs replace the offering sort selector.
 .desktop-view .navigation-container:has(.svdex-discovery-search) > .category-breadcrumb > li:has(> .tag-drop) { display: none; }
 
-// Directory controls use the same gaps on both sides of search.
-.svdex-companies-page .svdex-company-directory-tools .inline-form {
-  gap: var(--space-3);
-}
-@container (max-width: 45rem) {
-  .svdex-companies-page .svdex-company-directory-tools .inline-form { gap: var(--space-2); }
-}
-.mobile-view .svdex-companies-page .svdex-company-directory-tools .inline-form { gap: var(--space-2); }
 // Every discovery toolbar shares a boxed Filters action before creation.
 .svdex-panel-search {
   margin-block-end: var(--space-4);
   form { margin: 0; }
   .filter-input-container, input { width: 100%; }
 }
-.svdex-listing-filters-modal .svdex-home-tags { width: 100%; .select-kit { width: 100%; } }
 .desktop-view .svdex-mobile-filters { display: inline-flex; }
 
-.mobile-view .navigation-container:has(.svdex-home-tags) .navigation-controls > .svdex-mobile-filters { order: 0; }
 .svdex-listing-filters-modal .d-modal__body > .tag-drop { width: 100%; margin-block-end: var(--space-4); }
-@container (max-width: 55rem) {
-  .desktop-view .list-controls .navigation-container:has(.svdex-discovery-search) {
-    position: relative;
-    .svdex-topic-count { position: absolute; inset-inline-end: 0; top: var(--space-2); }
-  }
-}
-.svdex-companies-page .svdex-company-directory-tools .inline-form > .filter-name { margin-inline: 0; }
 // Filters belongs to navigation, rather than the search/create action group.
 .desktop-view #navigation-bar > li:has(.svdex-mobile-filters) {
   display: flex;
@@ -1389,38 +2797,18 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
   gap: 0 var(--space-3);
   min-width: 0;
 }
-.svdex-submission-tabs { margin: 0; }
-.svdex-interest-filters { align-items: center; gap: var(--space-3); }
-@container (max-width: 45rem) {
-  .desktop-view .svdex-company-directory-tools .svdex-company-mobile-controls { display: flex; }
-}
-// One discoverable text control owns tags and the page's additional filters.
-.svdex-filter-trigger { flex-direction: row-reverse; gap: var(--space-2); }
-.navigation-container:has(.svdex-discovery-search) > .category-breadcrumb,
-.navigation-container:has(.svdex-home-filters) > .category-breadcrumb { display: none; }
+.navigation-container:has(.svdex-discovery-search) > .category-breadcrumb { display: none; }
 .navigation-container:has(.svdex-filter-trigger) > .category-breadcrumb > li:has(> .tag-drop:not(.svdex-company-search-form)) { display: none; }
-// The native directory and topic-list counts share one secondary text size.
-.svdex-directory-heading-count, .svdex-topic-count {
-  font-size: var(--font-down-1);
-  font-weight: normal;
-  line-height: var(--line-height-medium);
-  color: var(--primary-medium);
-}
-.svdex-interest-action-buttons {
-  display: grid;
-  grid-template-columns: 4.5em 2em;
-  justify-content: end;
-  gap: var(--space-1);
-  .svdex-interest-withdraw { grid-column: 1 / -1; }
-  .svdex-interest-row-menu { width: 2em; .d-icon { margin: 0; } }
-  .svdex-interest-edit { color: var(--tertiary); .d-icon { color: inherit; } }
-}
-// Keep administrative editing beside the native notification control.
-.navigation-container .navigation-controls > .edit-category,
-.navigation-container .navigation-controls > #edit-tag,
-.navigation-container .navigation-controls > .tag-category-admin-dropdown { order: 22; }
-.navigation-container .navigation-controls > .category-notifications-tracking,
-.navigation-container .navigation-controls > .tag-notifications-tracking { order: 21; }
+// Keep category and tag settings out of the feed toolbars.
+.navigation-container .navigation-controls > :is(
+  .category-notifications-tracking,
+  .tag-notifications-tracking,
+  .edit-category,
+  #edit-tag,
+  .tag-category-admin-dropdown,
+  .categories-admin-dropdown
+) { display: none; }
+
 .desktop-view .navigation-container:has(.svdex-discovery-search) > .navigation-controls { margin-inline-start: auto; }
 
 .navigation-container:has(.svdex-sector-control) > .category-breadcrumb > li:has(> .tag-drop:not(.svdex-company-search-form)) { display: none; }
@@ -1432,10 +2820,6 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
   column-gap: .5em;
   .navigation-controls, .category-breadcrumb { column-gap: .5em; }
   .svdex-discovery-search, .svdex-company-search-item { gap: .5em; }
-}
-.desktop-view .svdex-companies-page .svdex-company-directory-tools {
-  gap: .5em;
-  .inline-form { gap: .5em; }
 }
 .svdex-directory-page .navigation-container > .category-breadcrumb { display: none; }
 .svdex-instrument-selector {
@@ -1451,7 +2835,6 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 // Keep navigation anchored when search and creation are absent on Overview/Chat.
 .list-controls .navigation-container #navigation-bar { min-height: 2.34375em; }
 .desktop-view .list-controls .navigation-container > .navigation-controls { margin-inline-start: auto; }
-.mobile-view .svdex-discussion-chat-navigation { padding: var(--space-5) .67em 0; }
 .mobile-view .svdex-companies-page .directory-controls {
   display: flex;
   flex-direction: column;
@@ -1460,69 +2843,850 @@ html.has-full-page-chat body #main-outlet:has(> .svdex-discussion-chat-navigatio
 
   .period-controls { min-width: 0; }
 }
-@media (max-width: 22rem) {
-  .mobile-view .svdex-companies-page :is(.svdex-company-directory-tools, .svdex-company-mobile-controls) {
-    gap: var(--space-1);
-  }
-}
 // The additional native directory column scrolls as one table on desktop.
-.desktop-view .users-page:not(.svdex-companies-page) .directory-table-container { overflow-x: auto; }
+.desktop-view .users-page:not(.svdex-companies-page, .svdex-people-page) .directory-table-container { overflow-x: auto; }
 
-.mobile-view .svdex-company-directory-tools .svdex-company-application { min-height: 2.34375em; }
 
-// A focused native form, with one direction and no embedded activity ledger.
-.svdex-interest-modal {
-  .svdex-interest-context { margin: 0 0 var(--space-2); }
-  .svdex-interest-description { color: var(--primary-high); margin: 0 0 var(--space-5); }
-  .control-group { margin-bottom: var(--space-4); }
-  .control-group input { box-sizing: border-box; margin-bottom: 0; }
-  .svdex-interest-consent { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-5); }
-  .svdex-interest-consent input { flex: 0 0 auto; margin-top: .25em; }
-  .svdex-interest-hint { font-size: var(--font-down-1); color: var(--primary-medium); margin: var(--space-2) 0 0; }
+.svdex-record-form {
+  .control-group {
+    margin-block: 0 var(--space-4);
+
+    :is(input:not([type="checkbox"]), select, textarea, .select-kit, .filter-input-container) {
+      box-sizing: border-box;
+      inline-size: 100%;
+      margin-block-end: 0;
+    }
+
+    textarea { border-radius: var(--d-input-border-radius); resize: vertical; }
+  }
+
+  .svdex-form-description { color: var(--primary-high); margin: 0 0 var(--space-5); }
+  .svdex-form-note { color: var(--primary-high); font-size: var(--font-down-1); margin-block: var(--space-2) 0; }
+  .svdex-form-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-block: var(--space-5) 0;
+
+    input { flex: 0 0 auto; margin-block-start: .25em; }
+  }
+
 }
 
 // The same text + caret geometry for SelectKit and modal-based Filter controls.
-// Use the native SelectKit foreground for every inactive Filter control.
-// Keep core's primary/active and hover states intact.
+// Match the foreground and weight of the labeled toolbar actions.
 .svdex-filter-trigger {
-  padding-inline: .75em;
   --d-button-default-text-color: var(--primary);
   --d-button-default-icon-color: var(--primary-high);
   font-weight: 500;
 }
+.desktop-view .svdex-filter-trigger {
+  flex-direction: row-reverse;
+  gap: var(--space-2);
+  padding-inline: .75em;
+}
 .svdex-filter-trigger .d-icon { margin: 0; padding: 0; width: 1em; height: 1em; }
-.svdex-filter-trigger.no-text { gap: 0; padding-inline: .65em; }
 .select-kit.combo-box.svdex-sector-filter .select-kit-header {
   padding-inline: .75em;
-  min-height: 2.34375em;
+  min-height: 2.375em;
   .select-kit-header-wrapper { display: flex; align-items: center; gap: var(--space-2); }
   .angle-icon { margin: 0; padding: 0; width: 1em; height: 1em; }
 }
 
-.svdex-interest-date-label, .svdex-interest-field-label { display: none; }
-.mobile-view .svdex-interest-list {
-  .svdex-interest-amount { font-weight: normal; font-size: var(--font-down-1); }
-  .svdex-interest-amount-value { color: var(--primary-high); }
-  .svdex-interest-date-label, .svdex-interest-field-label { display: inline; }
-  .svdex-interest-field-label { color: var(--primary-medium); }
+.svdex-feed-search-modal {
+  .svdex-mobile-filter-fields { list-style: none; margin: 0; padding: 0; }
+  .svdex-panel-search { margin: 0; }
+  form { display: flex; align-items: center; gap: var(--space-2); }
+  form .filter-input-container { flex: 1; width: auto; min-width: 0; }
+  form .btn-primary { flex: none; }
 }
 
-// Keep notices concise on mobile without losing their full desktop explanation.
-.svdex-notice-mobile { display: none; }
-.mobile-view {
-  .svdex-notice-desktop { display: none; }
-  .svdex-notice-mobile { display: inline; }
-}
-
-// Fit the SVDEX wordmark within core's centered header/logo layout.
-.d-header .title:not(.title--minimized) {
-  --d-logo-height: 24px;
-  #site-logo {
-    display: block;
-    // Center the lowercase body optically; the d ascender skews the ink box.
-    transform: translateY(-12.5%);
+@media (max-width: 22rem) {
+  .mobile-view .select-kit.combo-box.svdex-sector-filter .select-kit-header {
+    padding-inline: .5em;
   }
 }
-@media (max-width: 767px) {
-  .d-header .title:not(.title--minimized) { --d-logo-height: 22px; }
+
+// Quick filters and utility actions share the native toolbar rhythm.
+.svdex-quick-filters,
+.svdex-filter-bar__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.svdex-page-filter-sidebar {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  padding-block-start: var(--main-outlet-padding-top);
+  border-bottom: 1px solid var(--primary-low);
+
+  .svdex-filter-groups { gap: var(--space-4); }
+  .svdex-filter-group { border-block-start: 0; padding-block: 0; }
+  > .svdex-directory-interest-actions {
+    margin-block-start: 0;
+    h3 { margin: 0; font-size: var(--font-0); }
+  }
+  > :is(.svdex-filter-groups:empty, .svdex-filter-group:has(> .svdex-sidebar-search:empty)) { display: none; }
+}
+
+.svdex-page-filter-sidebar {
+  .select-kit { inline-size: 100%; min-inline-size: 0; }
+  .svdex-filter-trigger { inline-size: 100%; }
+}
+
+.svdex-updates-filter-sidebar { border-block-end: 0; }
+
+.svdex-sidebar-search {
+  .svdex-offering-toolbar-search { list-style: none; margin: 0; padding: 0; }
+  :is(.svdex-company-search-form, .filter-input-container, .svdex-directory-search, form, input) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .svdex-discovery-search :is(form, .filter-input-container) {
+    inline-size: 100%;
+  }
+  .svdex-search-trigger { display: none; }
+}
+
+.svdex-sidebar-create {
+  --d-sidebar-link-color: var(--tertiary);
+  --d-sidebar-link-icon-color: var(--tertiary);
+  --d-sidebar-highlight-color: var(--tertiary);
+  margin: var(--main-outlet-padding-top) var(--space-3) 0;
+  &:empty { display: none; }
+}
+
+.svdex-security-form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+}
+
+.svdex-add-security-terms {
+  > summary { font-weight: 600; cursor: pointer; }
+  &[open] > .svdex-security-form-fields { margin-block-start: var(--space-3); }
+}
+
+@media (width < 30rem) {
+  .svdex-security-form-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+:is(.svdex-sidebar-create:not(:empty), .svdex-updates-page #d-sidebar > .sidebar-sections:has([data-list-item-name="svdex-read"]))
+  + .svdex-page-filter-sidebar {
+  padding-block-start: var(--space-2);
+}
+
+.navigation-controls:has(.svdex-sidebar-create-origin) .topic-create-button__combo:has(#create-topic) {
+  display: none;
+}
+
+.svdex-deal-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+
+  ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  li { padding: var(--space-1) var(--space-2); background: var(--primary-very-low); border-radius: var(--d-border-radius); }
+}
+
+// Desktop catalog controls stay in the sidebar. The toolbar versions are for mobile.
+.desktop-view .navigation-container:has(
+  > .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings
+),
+.desktop-view .svdex-interest-feed .navigation-container {
+  > :is(.category-breadcrumb, .svdex-quick-listing, #navigation-bar),
+  > .navigation-controls > :is(.svdex-quick-offerings, .svdex-mobile-filters, .svdex-offering-toolbar-search, .svdex-discovery-search,
+    .svdex-feed-search-trigger, .topic-create-button__combo) {
+    display: none;
+  }
+
+  &:not(:has(.bulk-select)) { margin-block-end: 0; }
+}
+
+.desktop-view .directory-controls.svdex-filter-bar {
+  > .svdex-filter-bar__actions > :is(.svdex-filter-trigger, .svdex-people-filter-control,
+    .svdex-directory-search, .svdex-search-trigger, .svdex-company-application) {
+    display: none;
+  }
+}
+
+
+.list-controls .navigation-container:has(> .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings) {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+
+  > :is(.category-breadcrumb, #navigation-bar) { display: none; }
+  > .navigation-controls {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 1 auto;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  .svdex-offering-toolbar-search {
+    list-style: none;
+    margin: 0;
+    .svdex-company-search-form { width: var(--svdex-search-width); }
+  }
+}
+
+.category-events .list-controls:not(.svdex-events-calendar-actions) .navigation-container > #navigation-bar {
+  display: flex;
+  flex: 0 0 auto;
+  margin-inline: var(--svdex-nav-inline-start, var(--space-2)) auto;
+}
+
+.mobile-view .category-events .list-controls #navigation-bar { --svdex-nav-inline-start: 0; }
+
+.mobile-view .list-controls .navigation-container:has(
+  > .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings
+) {
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+
+  > .navigation-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    gap: var(--space-2);
+    margin-inline-start: 0;
+
+    > .svdex-mobile-filters { order: 0; }
+    > .svdex-feed-search-trigger { order: 1; }
+    > .svdex-events-view-bar { order: 2; }
+    > :has(#create-topic) { order: 3; }
+  }
+
+  &:has(> .navigation-controls > .svdex-quick-offerings) {
+    margin-block-end: var(--space-2);
+
+    > .navigation-controls {
+      flex: 1 1 auto;
+      align-items: center;
+      @media (width < 25rem) { gap: var(--space-1); }
+      > .svdex-directory-view-menu { order: -2; margin-inline-end: auto; }
+      > .svdex-feed-search-trigger { order: -1; }
+    }
+  }
+
+  &:has(> .svdex-mobile-list-label) {
+    justify-content: flex-start;
+
+    > .svdex-quick-listing {
+      margin-inline-start: auto;
+      &:empty { display: none; }
+    }
+
+    &:has(> .svdex-quick-listing:not(:empty)) > .navigation-controls { margin-inline-start: 0; }
+  }
+}
+
+:is(.svdex-companies-page, .svdex-people-page) .directory-controls.svdex-filter-bar {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.svdex-filter-bar__actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+
+  .svdex-directory-search { margin: 0; }
+}
+.mobile-view .svdex-filter-bar__actions > .svdex-directory-search { display: none; }
+
+.svdex-mobile-list-label { display: none; }
+
+.mobile-view .svdex-mobile-list-label {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0;
+  padding-inline: 0;
+  min-block-size: var(--d-control-height, 2.375rem);
+}
+
+.mobile-view .svdex-filter-trigger {
+  inline-size: var(--d-control-height, 2.375rem);
+  justify-content: center;
+  padding: 0;
+}
+
+.mobile-view :is(.directory-controls.svdex-filter-bar, .list-controls .navigation-container):has(
+  > .svdex-mobile-list-label
+) {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+
+  > .svdex-mobile-list-label { order: -1; }
+  > .svdex-filter-bar__actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    @media (width < 25rem) { gap: var(--space-1); }
+  }
+  > .navigation-controls { margin-inline-start: auto; }
+}
+
+// Match the native directory column headings used by Companies and Funds.
+.topic-list.svdex-deals-topics > .topic-list-header .topic-list-data {
+  color: var(--primary-medium);
+  border-block-end: 1px solid var(--table-border-color);
+}
+
+.desktop-view .topic-list.svdex-deals-topics {
+  --svdex-column-heading-block-padding: calc(var(--space-2) + 1px);
+
+  > .topic-list-header th.topic-list-data {
+    font-size: var(--svdex-column-heading-font-size, var(--font-0));
+    line-height: var(--line-height-large);
+    padding-block: var(--svdex-column-heading-block-padding);
+  }
+}
+
+.topic-list.svdex-deals-topics > .topic-list-header {
+  display: table-header-group;
+
+  th:not(.svdex-deal-title-header, .bulk-select) { display: none; }
+  .svdex-catalog-details-heading { display: none; }
+}
+
+.desktop-view .topic-list.svdex-deals-topics > .topic-list-header {
+  .svdex-catalog-details-heading {
+    display: grid;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--svdex-catalog-row-padding) + var(--svdex-catalog-stats-width) + var(--svdex-catalog-stats-gap));
+    inline-size: var(--svdex-catalog-terms-width);
+    align-content: center;
+  }
+}
+
+.mobile-view .topic-list-header .svdex-deal-title-header {
+  padding: var(--space-2) var(--space-3);
+}
+
+.svdex-mobile-terms-label {
+  color: var(--primary-medium);
+  font-weight: 600;
+  margin-inline-end: var(--space-1);
+}
+
+.svdex-listing-title-details {
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+
+.svdex-events-view-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.anon #upcoming-events-calendar .fc-mineEvents-button { display: none; }
+
+.svdex-event-filter-sidebar .svdex-events-view-bar {
+  margin-inline: 0;
+
+  .svdex-events-view-switch { inline-size: 100%; }
+}
+
+.svdex-events-view-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--d-border-radius);
+  background: var(--primary-very-low);
+
+  .btn {
+    min-block-size: 2rem;
+    padding-inline: var(--space-2);
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  .btn[aria-current="page"] {
+    background: var(--secondary);
+    box-shadow: 0 0 0 1px var(--primary-low);
+    color: var(--primary);
+    font-weight: 600;
+  }
+}
+
+.mobile-view .svdex-events-view-switch {
+  display: inline-flex;
+  padding: 0;
+  background: none;
+
+  .svdex-event-view-trigger {
+    min-block-size: 2.375rem;
+    padding-inline: .65em;
+    font-size: var(--font-0);
+  }
+}
+
+.desktop-view .topic-list.svdex-events-topics {
+  table-layout: fixed;
+
+  :is(.svdex-event-title-header, td.main-link) {
+    padding-inline-start: calc(var(--space-2) + var(--svdex-event-avatar-size) + var(--space-2));
+  }
+
+  td.main-link { position: relative; }
+
+  .svdex-event-poster {
+    position: absolute;
+    inset-inline-start: var(--space-2);
+    inset-block-start: calc(50% - var(--svdex-event-avatar-size) / 2);
+  }
+
+  th.svdex-event-date { inline-size: 22%; }
+  th.svdex-event-location { inline-size: 19%; }
+  th.svdex-event-going { inline-size: 4rem; }
+  :is(th, td).svdex-event-going { text-align: end; }
+  td:is(.svdex-event-date, .svdex-event-location) { overflow-wrap: anywhere; }
+}
+
+.desktop-view :is(
+  :is(.svdex-events-topics, .svdex-issuer-updates-list) > .topic-list-header > tr,
+  .svdex-people-page .svdex-people-table > .directory-table__header,
+  .svdex-issuer-inline-nav + .svdex-section :is(
+    .svdex-offerings-table > thead > tr,
+    .svdex-people-table > .directory-table__header
+  )
+) {
+  block-size: 2.625rem;
+}
+
+.svdex-event-going-count, .svdex-event-time { font-variant-numeric: tabular-nums; }
+.svdex-event-date > time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  white-space: nowrap;
+}
+.svdex-event-day {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svdex-event-weekday { display: none; }
+@media (width >= 75rem) {
+  .desktop-view .svdex-event-weekday { display: inline; }
+}
+.svdex-event-time { flex: none; }
+
+.topic-list.svdex-events-topics .topic-excerpt.svdex-event-description {
+  min-inline-size: 0;
+  inline-size: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svdex-event-agenda-headings { display: none; }
+
+.svdex-events-topics {
+  --svdex-event-avatar-size: 2rem;
+  --title-color--read: var(--title-color);
+  --topic-title-font-weight--visited: var(--topic-title-font-weight);
+  --topic-list-item-background-color--visited: var(--topic-list-item-background-color);
+
+  :is(.link-bottom-line, .topic-excerpt:not(.svdex-event-description), .list-vote-count) { display: none; }
+}
+
+.svdex-event-poster {
+  display: block;
+  inline-size: var(--svdex-event-avatar-size);
+  block-size: var(--svdex-event-avatar-size);
+
+  :is(a, .avatar) { display: block; }
+  .avatar { inline-size: 100%; block-size: 100%; }
+}
+
+.svdex-events-topics .topic-list-item:not(.bulk-selecting) {
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover > td { background-color: var(--d-hover); }
+  }
+}
+
+.mobile-view .svdex-events-topics {
+  --svdex-event-avatar-size: 1.625rem;
+
+  > .topic-list-header { display: table-header-group; }
+
+  > .topic-list-header th.svdex-event-title-header {
+    padding: var(--space-2);
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+
+    &:has(.svdex-event-agenda-headings) > span:not(.svdex-event-agenda-headings) { display: none; }
+  }
+
+  :is(.svdex-event-agenda-headings, .svdex-event-agenda) {
+    display: grid;
+    grid-template-columns: var(--svdex-event-avatar-size) minmax(0, 1fr) 2.5rem;
+    column-gap: var(--space-2);
+  }
+
+  .svdex-event-agenda-headings { font-size: inherit; }
+  .svdex-event-agenda-headings > :first-child { grid-column: 2; }
+  > .topic-list-body .svdex-event-agenda-cell.topic-list-data { padding: var(--space-2); }
+
+  .svdex-event-agenda { align-items: center; }
+  :is(.svdex-event-going, .svdex-event-going-heading) { text-align: center; }
+  .svdex-event-agenda > .svdex-event-going { font-size: var(--font-down-1); }
+
+  .svdex-event-agenda-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    margin-block-start: 2px;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+
+    .svdex-event-location { line-height: inherit; }
+    time + .svdex-event-location::before { content: "· "; }
+  }
+
+  .svdex-event-agenda-title {
+    inline-size: auto;
+    font-size: 1rem;
+    font-weight: normal;
+    line-height: 1.25;
+
+    a { color: var(--primary); }
+  }
+}
+
+.topic-list.svdex-interest-side-topics .topic-list-item {
+  :is(.discourse-tags, .list-tags) { display: none; }
+  .badge-category__name::after { content: none; }
+}
+
+.desktop-view #d-sidebar .sidebar-sections { scrollbar-width: none; }
+
+.svdex-feed-restricted-preview {
+  padding: var(--space-2) var(--space-1);
+  border-block-end: 1px solid var(--table-border-color);
+}
+
+.desktop-view #d-sidebar:has(> .svdex-page-filter-sidebar) {
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  > :is(.svdex-sidebar-create, .svdex-page-filter-sidebar) { flex-shrink: 0; }
+}
+
+.svdex-filter-group {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--primary-low);
+  padding-block: var(--space-2);
+
+  h3 { font-size: var(--font-0); margin: 0 0 var(--space-1); }
+  .select-kit { inline-size: 100%; min-inline-size: 0; }
+  .filter-input-container { min-inline-size: 0; }
+}
+
+.svdex-filter-groups {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.svdex-filter-option.btn,
+.svdex-filter-checkbox {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-start;
+  align-items: center;
+  min-block-size: 1.75rem;
+  margin: 0;
+  padding: var(--space-1) 0;
+  color: var(--primary-high);
+  text-align: start;
+
+  input { margin: 0; }
+}
+
+.svdex-filter-option > span:last-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.svdex-filter-option-marker {
+  flex: 0 0 0.8em;
+  block-size: 0.8em;
+  border: 1px solid var(--primary-medium);
+  border-radius: 50%;
+}
+
+.svdex-filter-option[aria-pressed="true"] {
+  color: var(--primary);
+  font-weight: 600;
+
+  .svdex-filter-option-marker {
+    border-color: var(--tertiary);
+    background: radial-gradient(circle, var(--tertiary) 48%, transparent 50%);
+  }
+}
+
+.mobile-view :is(.svdex-filter-option.btn, .svdex-filter-checkbox) {
+  min-block-size: 2rem;
+}
+
+// Share tab spacing and states across the feed, company pages, listings and chat.
+:is(
+  :is(.svdex-updates-page, .category-events) .list-controls .navigation-container #navigation-bar,
+  .svdex-deal-view-bar > .nav-pills,
+  .svdex-chat-panel__nav > .nav-pills
+) {
+  margin: 0;
+  margin-inline-start: var(--svdex-nav-inline-start, var(--space-2));
+  padding: 0;
+  gap: var(--svdex-nav-tab-gap, .5em);
+  font-size: var(--svdex-nav-tab-font-size, var(--d-nav-font-size));
+
+  > li > :is(a, .svdex-chat-find-people) {
+    block-size: var(--svdex-nav-tab-height, var(--d-control-height, 2.375rem));
+    padding: 0 var(--svdex-nav-tab-padding, .75em);
+    border: 1px solid transparent;
+    text-decoration: none;
+
+    border-radius: var(--svdex-nav-tab-radius, var(--d-border-radius));
+    color: var(--primary-high);
+    background: transparent;
+
+    &::after { display: none; }
+
+    &:hover {
+      background: var(--primary-very-low);
+      color: var(--primary);
+    }
+
+    &:is(.active, [aria-current="page"], [aria-pressed="true"]) {
+      background: var(--primary-low);
+      border-color: var(--primary-low);
+      color: var(--primary);
+      box-shadow: none;
+
+      @media (forced-colors: active) {
+        color: Highlight;
+        border-color: Highlight;
+      }
+    }
+  }
+}
+
+.svdex-deal-view-bar {
+  margin-block-end: var(--space-2);
+}
+
+:is(.svdex-company-view-tabs, :is(.svdex-updates-page, .category-events) .list-controls .navigation-container, .desktop-view .svdex-chat-panel__nav) {
+  --svdex-nav-tab-padding: .625em;
+  --svdex-nav-tab-gap: .375em;
+}
+
+.svdex-company-view-tabs {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scroll-padding-inline: var(--space-2);
+
+  > .nav-pills {
+    flex-wrap: nowrap;
+    inline-size: max-content;
+    padding-inline-end: var(--space-2);
+    > li { flex: none; }
+    > li > a {
+      white-space: nowrap;
+      &:focus-visible { outline-offset: -2px; }
+    }
+  }
+}
+
+.mobile-view .svdex-company-view-tabs {
+  --svdex-nav-inline-start: 0;
+  --svdex-nav-tab-font-size: var(--font-down-1);
+  --svdex-nav-tab-height: 2rem;
+  margin-block-end: var(--space-1);
+  scroll-padding-inline-start: 0;
+
+  > .nav-pills { --svdex-nav-tab-gap: 0; }
+}
+
+.mobile-view #main-outlet:has(.svdex-issuer-inline-nav) {
+  padding-block-start: 0;
+}
+
+.mobile-view .svdex-mobile-workspace-tabs {
+  --svdex-nav-inline-start: 0;
+  --svdex-nav-tab-font-size: 1rem;
+  --svdex-nav-tab-height: 2.5rem;
+  --svdex-nav-tab-padding: var(--space-1);
+  --svdex-nav-tab-radius: 0;
+  flex: 0 0 100%;
+  inline-size: 100%;
+
+  > .nav-pills {
+    --svdex-nav-tab-gap: 0;
+    flex-wrap: nowrap;
+    inline-size: 100%;
+    padding-inline: 0;
+
+    > li {
+      flex: 1 1 0;
+      min-inline-size: 0;
+
+      > :is(a, button) {
+        inline-size: 100%;
+        justify-content: center;
+      }
+    }
+  }
+}
+
+.mobile-view .svdex-issuer-inline-nav.svdex-mobile-workspace-tabs {
+  inline-size: auto;
+  max-inline-size: none;
+  margin-inline: calc(-1 * var(--d-wrap-padding-x));
+
+  @media (width < 22rem) { --svdex-nav-tab-font-size: .9375rem; }
+}
+
+.svdex-my-listings { padding-block-end: clamp(2rem, 5vw, 3.5rem); }
+
+.desktop-view .svdex-my-listings {
+  --svdex-nav-inline-start: var(--space-2);
+  .svdex-owned-listings { margin-inline-start: var(--svdex-nav-inline-start); }
+}
+
+.mobile-view :is(.svdex-company-view-tabs, .svdex-mobile-directory-scroll .horizontal-scroll-sync__content, .svdex-offerings-scroll) {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.mobile-view .svdex-companies-page .directory-controls.svdex-company-screener-toolbar {
+  align-items: center;
+  padding-block-end: var(--space-2);
+
+  > .svdex-directory-view-menu { order: -1; }
+
+  > .svdex-filter-bar__actions {
+    flex-wrap: nowrap;
+    @media (width < 25rem) { gap: var(--space-1); }
+  }
+}
+
+.mobile-view .svdex-company-screener { margin-block-start: 0; }
+
+
+.svdex-owned-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+
+  .svdex-deal-view-bar { margin-block: 0; }
+}
+
+.svdex-owned-section-title {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--font-0);
+  font-weight: 600;
+}
+
+.svdex-owned-list-title {
+  margin-block: var(--space-3) var(--space-4);
+  font-size: var(--font-up-3);
+  &:focus { outline: none; }
+}
+
+.svdex-programs {
+  box-sizing: border-box;
+
+  h1 { margin-block-end: var(--space-3); }
+  > p { color: var(--primary-high); }
+}
+
+.svdex-program-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4) var(--space-3);
+  box-sizing: border-box;
+  max-inline-size: 38rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius);
+  background: var(--secondary);
+  color: var(--primary);
+
+  h2 { margin: 0; font-size: var(--font-up-3); }
+  p { margin: var(--space-1) 0 0; color: var(--primary-high); }
+  &:visited { color: var(--primary); }
+  &:hover { border-color: var(--primary-medium); background: var(--primary-very-low); color: var(--primary); }
+  &:focus-visible { outline: 2px solid var(--tertiary); outline-offset: 2px; }
+}
+
+.svdex-program-card__icon {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: var(--d-border-radius);
+  background: var(--primary-low);
+  color: var(--primary-high);
+  font-size: var(--font-up-1);
+}
+
+.svdex-program-card__arrow { color: var(--primary-high); }
+
+.svdex-program-return {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+  font-size: var(--font-down-1);
+  color: var(--primary-high);
+}
+
+.svdex-accelerator-form {
+  max-inline-size: 34rem;
+  margin-block-start: var(--space-5);
+
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+  }
+
+  label { margin: 0; }
+  :is(input, textarea) { box-sizing: border-box; inline-size: 100%; margin: 0 0 var(--space-2); }
+  textarea { resize: vertical; }
+  .btn { justify-self: start; }
 }

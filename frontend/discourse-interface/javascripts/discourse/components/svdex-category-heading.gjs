@@ -1,46 +1,41 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { catalogTitle } from "../lib/svdex-feed-views";
+import bodyClass from "discourse/helpers/body-class";
+import { isUntabbedCategory } from "../lib/svdex-feed-views";
+import { isOfferingCategory } from "../lib/svdex-offering-categories";
+import { interestSide, isInterestCategory } from "../lib/svdex-interest-topics";
+import ListingQuickFilters from "./svdex-listing-quick-filters.gjs";
 
 export default class CategoryHeading extends Component {
   @service site;
   @service siteSettings;
   @service router;
-  @service("svdex-product-directory") directory;
 
   get category() { return this.args.outletArgs.category; }
-  get title() { return catalogTitle(this.category, this.siteSettings); }
-  get separateMobileHeading() { return ["Products", "Events"].includes(this.title); }
-  get directoryView() { return this.router.currentRoute?.queryParams.svdex_view === "directory"; }
+  get offering() { return isOfferingCategory(this.category?.id, this.siteSettings, this.site); }
+  get interest() { return isInterestCategory(this.category); }
+  get interestSide() { return interestSide(this.router.currentRoute?.queryParams); }
+  get quickFilters() { return isUntabbedCategory(this.category, this.siteSettings, this.site); }
 
-  get count() {
-    const route = this.router.currentRoute;
-    if (this.directoryView && ["Products", "Pre-sales"].includes(this.title)) {
-      const scope = this.title === "Pre-sales" ? "presales" : "products";
-      return this.directory.scope === scope ? this.directory.total : null;
-    }
-    if (this.title === "Events" && route?.name.startsWith("discourse-post-event-upcoming-events")) {
-      return this.category.topic_count;
-    }
-    const list = route?.attributes?.list?.topic_list;
-    return list?.svdex_offering_count ?? list?.svdex_catalog_count;
+  get showMobileEventsLabel() {
+    return this.site.mobileView && !this.offering && !this.siteSettings.discourse_post_event_enabled &&
+      !this.router.currentRouteName?.startsWith("discourse-post-event-upcoming-events");
   }
-  get showCount() { return Number.isInteger(this.count); }
-  get countUnit() { return this.count === 1 ? "item" : "items"; }
-  get countsOpenItems() { return this.title === "Offerings" || (this.title === "Pre-sales" && !this.directoryView); }
 
   get label() {
-    return this.category?.name || this.args.outletArgs.tag?.name;
+    if (this.category) return this.category.name;
+    if (this.args.outletArgs.tag) return this.args.outletArgs.tag.name;
   }
 
   <template>
-    {{#if this.title}}
-      <div class="svdex-catalog-heading {{if this.separateMobileHeading "svdex-catalog-heading--separate-mobile"}}">
-        <h2>{{this.title}}</h2>
-        {{#if this.showCount}}
-          <span class="svdex-directory-heading-count">{{this.count}}<span class="sr-only">{{if this.countsOpenItems " open"}} {{this.countUnit}}</span></span>
-        {{/if}}
-      </div>
+    {{#if this.interest}}
+      {{#if this.interestSide}}{{bodyClass "svdex-interest-feed"}}{{/if}}
+      <div class="svdex-catalog-heading"><h2>{{this.category.name}}</h2></div>
+    {{else if this.quickFilters}}
+      {{#if this.showMobileEventsLabel}}
+        <span class="svdex-mobile-list-label list-control-toggle-link-trigger" aria-hidden="true">Events</span>
+      {{/if}}
+      {{#unless this.offering}}<ListingQuickFilters />{{/unless}}
     {{else if this.site.mobileView}}
       {{#if this.label}}<div class="svdex-mobile-heading-row"><h2 class="svdex-mobile-category-heading">{{this.label}}</h2></div>{{/if}}
     {{/if}}

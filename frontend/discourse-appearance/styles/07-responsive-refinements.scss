@@ -3,7 +3,7 @@
 .desktop-view :is(.list-controls, .list-container.--topic-list) { container-type: inline-size; }
 @container (max-width: 45rem) {
   .desktop-view {
-    .svdex-home-offer-heading, .svdex-home-offer-details { width: 9rem; }
+    .svdex-home-offer-details { width: 9rem; }
     .svdex-offering-terms {
       min-width: 0;
       max-width: none;
@@ -21,33 +21,15 @@
   summary { cursor: pointer; color: var(--primary-high); font-size: var(--font-down-1); }
   .svdex-composer-fields { max-height: min(40dvh, 320px); overflow-y: auto; }
 }
-// Required empty fields are not errors before an application is attempted.
-.svdex-company-application-modal:not(:has(.alert-error)) input:invalid {
+// Let the browser show validation when the user submits.
+:is(.svdex-company-application-modal, .svdex-add-record, .svdex-add-security):not(:has(.alert-error))
+  :is(input:not([type="checkbox"]), textarea):invalid {
   border-color: var(--primary-low-mid);
   &:focus { border-color: var(--tertiary); outline-color: var(--tertiary); }
 }
 
-.svdex-interest-modal .control-group :is(input, select) { width: 100%; }
-.svdex-interest-explanation {
-  margin-block: var(--space-3);
-  summary { cursor: pointer; color: var(--primary-high); }
-  p:first-of-type { margin-top: var(--space-2); }
-}
 
-.svdex-interest-modal .control-group .select-kit { width: 100%; }
 
-// Keep offering filters together and search beside tags/create at every desktop width.
-.svdex-offering-filter-group {
-  &, > ul { list-style: none; margin: 0; padding: 0; }
-  > ul { display: flex; align-items: center; gap: var(--space-2); }
-  > ul > li { margin: 0; }
-}
-
-// The mobile dialog keeps its original stacked fields and search-first layout.
-.svdex-mobile-filter-fields {
-  .svdex-offering-filter-group, .svdex-offering-filter-group > ul { display: contents; }
-  > .svdex-company-search-item { order: -1; }
-}
 // Discovery uses the native directory count/search treatment beside its actions.
 .desktop-view {
   .svdex-company-search-item, .svdex-discovery-search {
@@ -65,7 +47,6 @@
   .navigation-container:has(.svdex-discovery-search) .navigation-controls { align-items: center; gap: var(--space-3); }
   .navigation-container:has(.svdex-discovery-search) .category-breadcrumb { margin-inline-start: auto; }
 }
-.mobile-view .svdex-topic-count { display: none; }
 
 .svdex-discovery-search form { margin: 0; }
 @container (max-width: 55rem) {
@@ -75,7 +56,7 @@
     .svdex-discovery-search { gap: var(--space-2); }
   }
 }
-// Catalog titles can use the same separate mobile row as native category headings.
+// Catalog titles use the same separate mobile row as native category headings.
 .list-controls .navigation-container:has(> .svdex-catalog-heading) {
   align-items: center;
   justify-content: flex-start;
@@ -93,14 +74,24 @@
 }
 
 .mobile-view .list-controls .navigation-container > .svdex-catalog-heading {
+  flex-basis: 100%;
+  order: -1;
   gap: var(--space-2);
   h2 { font-size: var(--font-up-1); line-height: var(--line-height-large); }
-
-  &.svdex-catalog-heading--separate-mobile {
-    flex-basis: 100%;
-    order: -1;
-  }
 }
+
+// Match the native topic actions, selectors and search in each toolbar.
+.svdex-feed-search-trigger { display: none; }
+.mobile-view .svdex-feed-search-trigger { display: inline-flex; }
+.mobile-view .navigation-container .navigation-controls > .svdex-feed-search-trigger { order: 0; }
+.mobile-view :is(.navigation-container, .directory-controls)
+  :is(.svdex-filter-trigger, .svdex-search-trigger, #create-topic,
+      .svdex-company-application,
+      .svdex-sector-filter .select-kit-header) {
+  min-block-size: 2.375rem;
+}
+.svdex-search-trigger.has-active-search,
+.svdex-sector-filter.has-active-filters .select-kit-header { border-color: var(--primary-medium); }
 
 @media (max-width: 22rem) {
   .mobile-view .list-controls .navigation-container:has(> .svdex-catalog-heading):has(.svdex-mobile-filters) {
@@ -121,8 +112,10 @@
 
 @container (max-width: 47rem) {
   .desktop-view .list-controls .navigation-container:has(> .svdex-catalog-heading) {
+    > .svdex-catalog-heading { flex-basis: 100%; }
     .svdex-discovery-search,
     > .category-breadcrumb:has(.svdex-company-search-item) { display: none; }
+    .svdex-feed-search-trigger { display: inline-flex; }
   }
 }
 
@@ -134,32 +127,15 @@
 // Native Latest/Top tabs replace the offering sort selector.
 .desktop-view .navigation-container:has(.svdex-discovery-search) > .category-breadcrumb > li:has(> .tag-drop) { display: none; }
 
-// Directory controls use the same gaps on both sides of search.
-.svdex-companies-page .svdex-company-directory-tools .inline-form {
-  gap: var(--space-3);
-}
-@container (max-width: 45rem) {
-  .svdex-companies-page .svdex-company-directory-tools .inline-form { gap: var(--space-2); }
-}
-.mobile-view .svdex-companies-page .svdex-company-directory-tools .inline-form { gap: var(--space-2); }
 // Every discovery toolbar shares a boxed Filters action before creation.
 .svdex-panel-search {
   margin-block-end: var(--space-4);
   form { margin: 0; }
   .filter-input-container, input { width: 100%; }
 }
-.svdex-listing-filters-modal .svdex-home-tags { width: 100%; .select-kit { width: 100%; } }
 .desktop-view .svdex-mobile-filters { display: inline-flex; }
 
-.mobile-view .navigation-container:has(.svdex-home-tags) .navigation-controls > .svdex-mobile-filters { order: 0; }
 .svdex-listing-filters-modal .d-modal__body > .tag-drop { width: 100%; margin-block-end: var(--space-4); }
-@container (max-width: 55rem) {
-  .desktop-view .list-controls .navigation-container:has(.svdex-discovery-search) {
-    position: relative;
-    .svdex-topic-count { position: absolute; inset-inline-end: 0; top: var(--space-2); }
-  }
-}
-.svdex-companies-page .svdex-company-directory-tools .inline-form > .filter-name { margin-inline: 0; }
 // Filters belongs to navigation, rather than the search/create action group.
 .desktop-view #navigation-bar > li:has(.svdex-mobile-filters) {
   display: flex;
@@ -172,38 +148,18 @@
   gap: 0 var(--space-3);
   min-width: 0;
 }
-.svdex-submission-tabs { margin: 0; }
-.svdex-interest-filters { align-items: center; gap: var(--space-3); }
-@container (max-width: 45rem) {
-  .desktop-view .svdex-company-directory-tools .svdex-company-mobile-controls { display: flex; }
-}
-// One discoverable text control owns tags and the page's additional filters.
-.svdex-filter-trigger { flex-direction: row-reverse; gap: var(--space-2); }
-.navigation-container:has(.svdex-discovery-search) > .category-breadcrumb,
-.navigation-container:has(.svdex-home-filters) > .category-breadcrumb { display: none; }
+.navigation-container:has(.svdex-discovery-search) > .category-breadcrumb { display: none; }
 .navigation-container:has(.svdex-filter-trigger) > .category-breadcrumb > li:has(> .tag-drop:not(.svdex-company-search-form)) { display: none; }
-// The native directory and topic-list counts share one secondary text size.
-.svdex-directory-heading-count, .svdex-topic-count {
-  font-size: var(--font-down-1);
-  font-weight: normal;
-  line-height: var(--line-height-medium);
-  color: var(--primary-medium);
-}
-.svdex-interest-action-buttons {
-  display: grid;
-  grid-template-columns: 4.5em 2em;
-  justify-content: end;
-  gap: var(--space-1);
-  .svdex-interest-withdraw { grid-column: 1 / -1; }
-  .svdex-interest-row-menu { width: 2em; .d-icon { margin: 0; } }
-  .svdex-interest-edit { color: var(--tertiary); .d-icon { color: inherit; } }
-}
-// Keep administrative editing beside the native notification control.
-.navigation-container .navigation-controls > .edit-category,
-.navigation-container .navigation-controls > #edit-tag,
-.navigation-container .navigation-controls > .tag-category-admin-dropdown { order: 22; }
-.navigation-container .navigation-controls > .category-notifications-tracking,
-.navigation-container .navigation-controls > .tag-notifications-tracking { order: 21; }
+// Keep category and tag settings out of the feed toolbars.
+.navigation-container .navigation-controls > :is(
+  .category-notifications-tracking,
+  .tag-notifications-tracking,
+  .edit-category,
+  #edit-tag,
+  .tag-category-admin-dropdown,
+  .categories-admin-dropdown
+) { display: none; }
+
 .desktop-view .navigation-container:has(.svdex-discovery-search) > .navigation-controls { margin-inline-start: auto; }
 
 .navigation-container:has(.svdex-sector-control) > .category-breadcrumb > li:has(> .tag-drop:not(.svdex-company-search-form)) { display: none; }
@@ -215,10 +171,6 @@
   column-gap: .5em;
   .navigation-controls, .category-breadcrumb { column-gap: .5em; }
   .svdex-discovery-search, .svdex-company-search-item { gap: .5em; }
-}
-.desktop-view .svdex-companies-page .svdex-company-directory-tools {
-  gap: .5em;
-  .inline-form { gap: .5em; }
 }
 .svdex-directory-page .navigation-container > .category-breadcrumb { display: none; }
 .svdex-instrument-selector {
@@ -234,7 +186,6 @@
 // Keep navigation anchored when search and creation are absent on Overview/Chat.
 .list-controls .navigation-container #navigation-bar { min-height: 2.34375em; }
 .desktop-view .list-controls .navigation-container > .navigation-controls { margin-inline-start: auto; }
-.mobile-view .svdex-discussion-chat-navigation { padding: var(--space-5) .67em 0; }
 .mobile-view .svdex-companies-page .directory-controls {
   display: flex;
   flex-direction: column;
@@ -243,69 +194,300 @@
 
   .period-controls { min-width: 0; }
 }
-@media (max-width: 22rem) {
-  .mobile-view .svdex-companies-page :is(.svdex-company-directory-tools, .svdex-company-mobile-controls) {
-    gap: var(--space-1);
-  }
-}
 // The additional native directory column scrolls as one table on desktop.
-.desktop-view .users-page:not(.svdex-companies-page) .directory-table-container { overflow-x: auto; }
+.desktop-view .users-page:not(.svdex-companies-page, .svdex-people-page) .directory-table-container { overflow-x: auto; }
 
-.mobile-view .svdex-company-directory-tools .svdex-company-application { min-height: 2.34375em; }
 
-// A focused native form, with one direction and no embedded activity ledger.
-.svdex-interest-modal {
-  .svdex-interest-context { margin: 0 0 var(--space-2); }
-  .svdex-interest-description { color: var(--primary-high); margin: 0 0 var(--space-5); }
-  .control-group { margin-bottom: var(--space-4); }
-  .control-group input { box-sizing: border-box; margin-bottom: 0; }
-  .svdex-interest-consent { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-5); }
-  .svdex-interest-consent input { flex: 0 0 auto; margin-top: .25em; }
-  .svdex-interest-hint { font-size: var(--font-down-1); color: var(--primary-medium); margin: var(--space-2) 0 0; }
+.svdex-record-form {
+  .control-group {
+    margin-block: 0 var(--space-4);
+
+    :is(input:not([type="checkbox"]), select, textarea, .select-kit, .filter-input-container) {
+      box-sizing: border-box;
+      inline-size: 100%;
+      margin-block-end: 0;
+    }
+
+    textarea { border-radius: var(--d-input-border-radius); resize: vertical; }
+  }
+
+  .svdex-form-description { color: var(--primary-high); margin: 0 0 var(--space-5); }
+  .svdex-form-note { color: var(--primary-high); font-size: var(--font-down-1); margin-block: var(--space-2) 0; }
+  .svdex-form-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-block: var(--space-5) 0;
+
+    input { flex: 0 0 auto; margin-block-start: .25em; }
+  }
+
 }
 
 // The same text + caret geometry for SelectKit and modal-based Filter controls.
-// Use the native SelectKit foreground for every inactive Filter control.
-// Keep core's primary/active and hover states intact.
+// Match the foreground and weight of the labeled toolbar actions.
 .svdex-filter-trigger {
-  padding-inline: .75em;
   --d-button-default-text-color: var(--primary);
   --d-button-default-icon-color: var(--primary-high);
   font-weight: 500;
 }
+.desktop-view .svdex-filter-trigger {
+  flex-direction: row-reverse;
+  gap: var(--space-2);
+  padding-inline: .75em;
+}
 .svdex-filter-trigger .d-icon { margin: 0; padding: 0; width: 1em; height: 1em; }
-.svdex-filter-trigger.no-text { gap: 0; padding-inline: .65em; }
 .select-kit.combo-box.svdex-sector-filter .select-kit-header {
   padding-inline: .75em;
-  min-height: 2.34375em;
+  min-height: 2.375em;
   .select-kit-header-wrapper { display: flex; align-items: center; gap: var(--space-2); }
   .angle-icon { margin: 0; padding: 0; width: 1em; height: 1em; }
 }
 
-.svdex-interest-date-label, .svdex-interest-field-label { display: none; }
-.mobile-view .svdex-interest-list {
-  .svdex-interest-amount { font-weight: normal; font-size: var(--font-down-1); }
-  .svdex-interest-amount-value { color: var(--primary-high); }
-  .svdex-interest-date-label, .svdex-interest-field-label { display: inline; }
-  .svdex-interest-field-label { color: var(--primary-medium); }
+.svdex-feed-search-modal {
+  .svdex-mobile-filter-fields { list-style: none; margin: 0; padding: 0; }
+  .svdex-panel-search { margin: 0; }
+  form { display: flex; align-items: center; gap: var(--space-2); }
+  form .filter-input-container { flex: 1; width: auto; min-width: 0; }
+  form .btn-primary { flex: none; }
 }
 
-// Keep notices concise on mobile without losing their full desktop explanation.
-.svdex-notice-mobile { display: none; }
-.mobile-view {
-  .svdex-notice-desktop { display: none; }
-  .svdex-notice-mobile { display: inline; }
-}
-
-// Fit the SVDEX wordmark within core's centered header/logo layout.
-.d-header .title:not(.title--minimized) {
-  --d-logo-height: 24px;
-  #site-logo {
-    display: block;
-    // Center the lowercase body optically; the d ascender skews the ink box.
-    transform: translateY(-12.5%);
+@media (max-width: 22rem) {
+  .mobile-view .select-kit.combo-box.svdex-sector-filter .select-kit-header {
+    padding-inline: .5em;
   }
 }
-@media (max-width: 767px) {
-  .d-header .title:not(.title--minimized) { --d-logo-height: 22px; }
+
+// Quick filters and utility actions share the native toolbar rhythm.
+.svdex-quick-filters,
+.svdex-filter-bar__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.svdex-page-filter-sidebar {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  padding-block-start: var(--main-outlet-padding-top);
+  border-bottom: 1px solid var(--primary-low);
+
+  .svdex-filter-groups { gap: var(--space-4); }
+  .svdex-filter-group { border-block-start: 0; padding-block: 0; }
+  > .svdex-directory-interest-actions {
+    margin-block-start: 0;
+    h3 { margin: 0; font-size: var(--font-0); }
+  }
+  > :is(.svdex-filter-groups:empty, .svdex-filter-group:has(> .svdex-sidebar-search:empty)) { display: none; }
+}
+
+.svdex-page-filter-sidebar {
+  .select-kit { inline-size: 100%; min-inline-size: 0; }
+  .svdex-filter-trigger { inline-size: 100%; }
+}
+
+.svdex-updates-filter-sidebar { border-block-end: 0; }
+
+.svdex-sidebar-search {
+  .svdex-offering-toolbar-search { list-style: none; margin: 0; padding: 0; }
+  :is(.svdex-company-search-form, .filter-input-container, .svdex-directory-search, form, input) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .svdex-discovery-search :is(form, .filter-input-container) {
+    inline-size: 100%;
+  }
+  .svdex-search-trigger { display: none; }
+}
+
+.svdex-sidebar-create {
+  --d-sidebar-link-color: var(--tertiary);
+  --d-sidebar-link-icon-color: var(--tertiary);
+  --d-sidebar-highlight-color: var(--tertiary);
+  margin: var(--main-outlet-padding-top) var(--space-3) 0;
+  &:empty { display: none; }
+}
+
+.svdex-security-form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+}
+
+.svdex-add-security-terms {
+  > summary { font-weight: 600; cursor: pointer; }
+  &[open] > .svdex-security-form-fields { margin-block-start: var(--space-3); }
+}
+
+@media (width < 30rem) {
+  .svdex-security-form-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+:is(.svdex-sidebar-create:not(:empty), .svdex-updates-page #d-sidebar > .sidebar-sections:has([data-list-item-name="svdex-read"]))
+  + .svdex-page-filter-sidebar {
+  padding-block-start: var(--space-2);
+}
+
+.navigation-controls:has(.svdex-sidebar-create-origin) .topic-create-button__combo:has(#create-topic) {
+  display: none;
+}
+
+.svdex-deal-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+
+  ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  li { padding: var(--space-1) var(--space-2); background: var(--primary-very-low); border-radius: var(--d-border-radius); }
+}
+
+// Desktop catalog controls stay in the sidebar. The toolbar versions are for mobile.
+.desktop-view .navigation-container:has(
+  > .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings
+),
+.desktop-view .svdex-interest-feed .navigation-container {
+  > :is(.category-breadcrumb, .svdex-quick-listing, #navigation-bar),
+  > .navigation-controls > :is(.svdex-quick-offerings, .svdex-mobile-filters, .svdex-offering-toolbar-search, .svdex-discovery-search,
+    .svdex-feed-search-trigger, .topic-create-button__combo) {
+    display: none;
+  }
+
+  &:not(:has(.bulk-select)) { margin-block-end: 0; }
+}
+
+.desktop-view .directory-controls.svdex-filter-bar {
+  > .svdex-filter-bar__actions > :is(.svdex-filter-trigger, .svdex-people-filter-control,
+    .svdex-directory-search, .svdex-search-trigger, .svdex-company-application) {
+    display: none;
+  }
+}
+
+
+.list-controls .navigation-container:has(> .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings) {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+
+  > :is(.category-breadcrumb, #navigation-bar) { display: none; }
+  > .navigation-controls {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 1 auto;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  .svdex-offering-toolbar-search {
+    list-style: none;
+    margin: 0;
+    .svdex-company-search-form { width: var(--svdex-search-width); }
+  }
+}
+
+.category-events .list-controls:not(.svdex-events-calendar-actions) .navigation-container > #navigation-bar {
+  display: flex;
+  flex: 0 0 auto;
+  margin-inline: var(--svdex-nav-inline-start, var(--space-2)) auto;
+}
+
+.mobile-view .category-events .list-controls #navigation-bar { --svdex-nav-inline-start: 0; }
+
+.mobile-view .list-controls .navigation-container:has(
+  > .svdex-quick-listing, > .navigation-controls > .svdex-quick-offerings
+) {
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+
+  > .navigation-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    gap: var(--space-2);
+    margin-inline-start: 0;
+
+    > .svdex-mobile-filters { order: 0; }
+    > .svdex-feed-search-trigger { order: 1; }
+    > .svdex-events-view-bar { order: 2; }
+    > :has(#create-topic) { order: 3; }
+  }
+
+  &:has(> .navigation-controls > .svdex-quick-offerings) {
+    margin-block-end: var(--space-2);
+
+    > .navigation-controls {
+      flex: 1 1 auto;
+      align-items: center;
+      @media (width < 25rem) { gap: var(--space-1); }
+      > .svdex-directory-view-menu { order: -2; margin-inline-end: auto; }
+      > .svdex-feed-search-trigger { order: -1; }
+    }
+  }
+
+  &:has(> .svdex-mobile-list-label) {
+    justify-content: flex-start;
+
+    > .svdex-quick-listing {
+      margin-inline-start: auto;
+      &:empty { display: none; }
+    }
+
+    &:has(> .svdex-quick-listing:not(:empty)) > .navigation-controls { margin-inline-start: 0; }
+  }
+}
+
+:is(.svdex-companies-page, .svdex-people-page) .directory-controls.svdex-filter-bar {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.svdex-filter-bar__actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+
+  .svdex-directory-search { margin: 0; }
+}
+.mobile-view .svdex-filter-bar__actions > .svdex-directory-search { display: none; }
+
+.svdex-mobile-list-label { display: none; }
+
+.mobile-view .svdex-mobile-list-label {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0;
+  padding-inline: 0;
+  min-block-size: var(--d-control-height, 2.375rem);
+}
+
+.mobile-view .svdex-filter-trigger {
+  inline-size: var(--d-control-height, 2.375rem);
+  justify-content: center;
+  padding: 0;
+}
+
+.mobile-view :is(.directory-controls.svdex-filter-bar, .list-controls .navigation-container):has(
+  > .svdex-mobile-list-label
+) {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+
+  > .svdex-mobile-list-label { order: -1; }
+  > .svdex-filter-bar__actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    @media (width < 25rem) { gap: var(--space-1); }
+  }
+  > .navigation-controls { margin-inline-start: auto; }
 }

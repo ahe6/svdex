@@ -22,68 +22,42 @@ configuration commands are local-only, not production release operations.
 
 ## Updating code
 
-For the normal UI loop, start `npm run dev` after the local site is running. The
-watcher keeps one guarded Rails importer warm, checks theme source hashes every
-500ms, coalesces updates, rebuilds generated styles when needed, and requests the
-existing native live-development refresh. It also handles added/removed theme
-modules. It has no remote target, API key, extra listener or dependency. Only the
-fixed `miscdex-forum` container with actual `localhost:4080` settings is accepted.
+Run `npm run dev` for day-to-day UI changes. It imports saved theme changes,
+regenerates the stylesheet when needed and asks the browser to reload. Reload
+an already-open tab once when starting the watcher. Use `npm run ui:sync` for
+a one-off theme update.
 
-The first startup takes a backend boot; subsequent saves avoid that startup and
-import only the affected component(s). No tests, fixture/configuration resets,
-plugin migration, app rebuild or deployment run on save. If compilation fails,
-correct the source and save again; errors are printed and the watcher stays alive.
-The worker temporarily sets native local polling intervals to one second and
-restores their previous values on graceful stop. Reload an already-open preview
-once after starting the watcher so it receives those settings. The browser may
-delay messages while its tab is inactive; bring it to the foreground
-before judging update latency. This is native theme compilation plus page refresh,
-not in-memory component replacement.
-
-Keep `npm run dev` running in a terminal. Ctrl-C or `npm run dev:stop` stops its
-worker gracefully; `npm run dev:status` reports ownership. The private process lock
-lives under `.data/ui-dev/`. A second watcher/import from the same command refuses
-an active owner. Stop it before native theme/flag tests or full configuration
-imports, and restart after plugin updates. A dead owner's lock is recovered on
-startup; inspect an incomplete lock before removing it. One checkout per Docker
-host remains required.
-
-`npm run ui:sync` uses the same content-only importer once. Full manual commands
-below retain their configuration/branding behavior but group their theme imports
-into a single Rails startup.
+Stop the watcher with Ctrl-C or `npm run dev:stop` before native checks or
+manual imports. The stop command waits for shutdown. `npm run dev:status`
+reports whether this checkout owns a watcher.
 
 | Change | Local command or procedure |
 | --- | --- |
-| Interface/Sidebar | `scripts/discourse-local.sh theme` |
-| Parent theme, branding and components | `scripts/discourse-local.sh appearance` |
-| Ruby backend only | Copy `deploy/discourse/plugins/discourse-svdex/.` to the matching local plugin directory, then restart Unicorn |
-| Plugin client route declarations | Use `scripts/discourse-local.sh listings` to compile plugin/application assets; this also reapplies local offering configuration |
-| Local company/fund fixture accounts | `scripts/discourse-local.sh companies` |
-| Reviewed marketplace structure | `scripts/discourse-local.sh marketplace` |
-| Local example topics and private interest/bid activity | `scripts/discourse-local.sh fixtures` |
-| Local Chat/Events/Achievements | Corresponding `chat`, `events`, `achievements` commands |
+| Theme components or styles | `npm run dev` |
+| Full theme configuration | `npm run sync:themes` |
+| Appearance, branding and full theme configuration | `npm run sync:styles` |
+| Plugin migrations or client routes | `npm run sync:plugin` |
+| Initialize independent directory fixtures on an older local forum | `scripts/discourse-local.sh independent-profiles` |
+| Refresh local examples | `scripts/discourse-local.sh fixtures` |
 
-Convenience commands: `npm run sync:themes` imports Interface/Sidebar,
-`npm run sync:styles` builds/imports appearance and themes, and
-`npm run sync:plugin` runs the complete `listings` update including migrations,
-asset compilation and local offering configuration. None deploys a remote site.
-
-For a Ruby-only update from the repository root:
+For a Ruby-only update on the local forum, copy the plugin and restart the web
+process. Use the full sync command if the change adds files that need asset
+compilation, removes files or changes schema.
 
 ```sh
 docker cp deploy/discourse/plugins/discourse-svdex/. miscdex-forum:/var/www/discourse/plugins/discourse-svdex/
 docker exec miscdex-forum sv restart unicorn
 ```
 
-The `listings` command is broader than a hot reload: it can reapply native local
-category settings. Do not use it unnecessarily during ordinary theme work.
+`npm run sync:plugin` reapplies local offering configuration. A spacing change
+only needs the UI watcher.
 
 ## Verification
 
 ```sh
 npm run check
-scripts/discourse-local.sh appearance
-npm run check:discourse
+npm run check:discourse -- --list
+npm run check:discourse -- feed-views
 ```
 
 The source/package check needs Node, Ruby, Python and Bash. The native check uses
@@ -97,13 +71,25 @@ Run `npm run check:discourse -- --list` to list available focused checks, then
 pass one or more names while iterating. The local-host guard still runs first.
 No arguments means the full suite; CI and releases use that default. The focused browser suite (`npm run check:browser`) checks guest entry points,
 private-access links, filters and responsive overflow after the native suite. It
-retains review screenshots in CI. Signed-in composer flows and aesthetics still
-need manual review; compilation and browser assertions do not prove visual quality.
+retains review screenshots in CI. Install its pinned local browser with
+`npx playwright install chromium --only-shell`. One desktop member scenario covers opening
+composers. Mobile member composition, draft resume and visual quality still need
+review.
 
 The source workflow runs lightweight checks. `native-discourse.yml` builds a
 fresh pinned forum and runs the native suite for public contribution PRs and
 manual runs. It uses isolated GitHub runners without deployment credentials.
 A local test pass is separate from the native CI result.
+
+## Troubleshooting
+
+- If Docker is unavailable, start the engine and run `npm run doctor`.
+- If the forum fails to load, check `npm run status` and
+  `scripts/discourse-local.sh logs`. Redact logs before sharing.
+- For a stale preview, reload the browser tab and check `npm run dev:status`.
+  If the watcher reports a compilation error, fix the source and save again.
+- If an independent directory fails with a missing schema on an older install,
+  use the [local profiles setup](independent-company-prototype.md#set-up-the-local-experiment).
 
 ## Remote Linux development
 

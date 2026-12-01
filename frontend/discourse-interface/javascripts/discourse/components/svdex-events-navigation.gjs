@@ -13,7 +13,7 @@ export default class EventsNavigation extends Component {
   @action createTopic() { this.composer.openNewTopic({ category: this.category }); }
   <template>
     {{#if this.visible}}{{#if this.category}}
-      <div class="list-controls"><Navigation @category={{this.category}} @filterType="svdex-events-calendar" @createTopic={{this.createTopic}} /></div>
+      <div class="list-controls svdex-events-calendar-actions"><Navigation @category={{this.category}} @filterType="svdex-events-calendar" @createTopic={{this.createTopic}} /></div>
     {{/if}}{{/if}}
   </template>
 }

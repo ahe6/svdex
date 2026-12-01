@@ -89,12 +89,13 @@ ActiveRecord::Base.transaction do
   SvdexNativeDefaults.apply!(:events)
   SiteSetting.discourse_post_event_allowed_on_groups = "1|2|10"
 end
+if TranslationOverride.exists?(locale: "en", translation_key: "js.badges.title", value: "Achievements")
+  TranslationOverride.revert!("en", "js.badges.title")
+end
 DiscourseTagging.clear_cache!
 puts "Native upgrade configured: Feedback, secured private-access discovery, badge icons, member Events and reminder preferences. No members added, badges awarded or financial fixtures imported."
 
 require_relative "configure-people"
 
-require_relative "configure-presales"
-require_relative "configure-products"
 
 require_relative "configure-discoveries"

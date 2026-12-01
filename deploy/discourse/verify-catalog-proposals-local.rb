@@ -106,7 +106,7 @@ category = DiscourseSvdex::SecuritiesDirectory.public_category
 Topic.transaction do
   actor = User.find_by!(username: "svdex")
   topic = PostCreator.create!(actor, title: "Public offering #{SecureRandom.hex(5)}",
-    raw: "Existing public offering for the reviewed directory.", category: category.id,
+    raw: "Existing public offering for the reviewed directory.", category: category.id, tags: %w[506c],
     skip_validations: true, skip_jobs: true).topic
   securities.submit(security.merge("facts" => security["facts"].merge("topic_id" => topic.id)).to_json)
   raise ActiveRecord::Rollback

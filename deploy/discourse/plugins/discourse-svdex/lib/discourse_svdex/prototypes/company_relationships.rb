@@ -7,41 +7,21 @@ module DiscourseSvdex
       def self.ready?
         ActiveRecord::Base.connection.column_exists?(:svdex_interest_indications, :company_profile_id)
       end
-      def self.setup!
-        CompanyProfiles.ensure_local!
-        c = ActiveRecord::Base.connection
-        c.transaction do
-          unless ready?
-            c.add_column :svdex_interest_indications, :company_profile_id, :bigint
-            c.change_column_null :svdex_interest_indications, :organization_id, true
-            c.add_foreign_key :svdex_interest_indications, CompanyProfileRecord.table_name, column: :company_profile_id, on_delete: :restrict
-            c.add_index :svdex_interest_indications, [:user_id, :company_profile_id, :side], unique: true, name: "svdex_interest_company_profile"
-            c.add_check_constraint :svdex_interest_indications, "num_nonnulls(organization_id, company_profile_id) = 1", name: "svdex_interest_one_target"
-            c.add_column :svdex_discoveries, :company_profile_id, :bigint
-            c.add_column :svdex_discoveries, :original_company_profile_id, :bigint
-            c.change_column_null :svdex_discoveries, :original_entity_user_id, true
-            c.add_foreign_key :svdex_discoveries, CompanyProfileRecord.table_name, column: :company_profile_id, on_delete: :restrict
-            c.add_index :svdex_discoveries, :company_profile_id, unique: true, where: "superseded_by_id IS NULL", name: "svdex_discovery_company_profile"
-            c.add_check_constraint :svdex_discoveries, "num_nonnulls(original_entity_user_id, original_company_profile_id) = 1", name: "svdex_discovery_one_original_target"
-          end
-        end
-        InterestIndication.reset_column_information
-        Discovery.reset_column_information
-      end
       def self.install!
         InterestIndication.belongs_to :company_profile, class_name: "DiscourseSvdex::Prototypes::CompanyProfileRecord", optional: true
-        InterestIndication.validates :user_id, uniqueness: { scope: [:company_profile_id, :side] }, if: -> { respond_to?(:company_profile_id) && company_profile_id.present? }
+        InterestIndication.validates :user_id,
+          uniqueness: { scope: [:company_profile_id, :side], conditions: -> { issuer_level } },
+          if: -> { !listing_scoped? && respond_to?(:company_profile_id) && company_profile_id.present? }
         Discovery.belongs_to :company_profile, class_name: "DiscourseSvdex::Prototypes::CompanyProfileRecord", optional: true
         Discovery.attr_readonly :original_company_profile_id
         Discoveries.singleton_class.prepend(CompanyDiscoveryHistory)
-        MyInterestController.prepend(CompanySubmissionHistory)
       end
       def self.visible?(record, guardian)
         record && (record.listed || guardian.is_staff?)
       end
       def self.totals(ids, guardian)
         return {} unless ready? && InterestIndication.totals_visible?(guardian)
-        InterestIndication.aggregate_scope(guardian).where(company_profile_id: ids).group(:company_profile_id, :side)
+        InterestIndication.aggregate_scope(guardian).issuer_level.where(company_profile_id: ids).group(:company_profile_id, :side)
           .pluck(:company_profile_id, :side, Arel.sql("COALESCE(SUM(CASE WHEN withdrawn_at IS NULL AND expires_at > CURRENT_TIMESTAMP THEN amount_cents ELSE 0 END), 0)"))
           .each_with_object({}) { |(id, side, amount), result| (result[id] ||= {})[side] = amount.to_i }
       end
@@ -112,7 +92,7 @@ module DiscourseSvdex
         ["company", record.id]
       end
       def target_scope(record)
-        InterestIndication.where(company_profile_id: record.id)
+        InterestIndication.issuer_level.where(company_profile_id: record.id)
       end
       def target_totals(record)
         CompanyRelationships.totals([record.id], guardian)[record.id]
@@ -120,19 +100,6 @@ module DiscourseSvdex
       def offering!(_record, _id)
         # This slice is company-wide interest only; bids keep their native path.
         raise Discourse::InvalidParameters.new(:topic_id)
-      end
-    end
-
-    module CompanySubmissionHistory
-      private
-      def payload(kind, row)
-        return super unless kind == "interest" && row.respond_to?(:company_profile_id) && row.company_profile_id
-        record = row.company_profile
-        accessible = CompanyRelationships.visible?(record, guardian)
-        { id: row.id, kind: kind, status: FinancialSubmissions.state(row), amount_cents: row.amount_cents, currency: row.currency,
-          updated_at: row.updated_at, expires_at: row.expires_at, withdrawn_at: row.withdrawn_at, side: row.side, market: row.market, verification: InterestVerification.qualification(row),
-          organization: accessible ? { id: record.id, name: record.name, url: record.profile_url, interest_endpoint: "/company-profile-interests/#{record.id}" } : nil,
-          topic: nil, proposed_terms: nil, can_edit: !!(accessible && SiteSetting.svdex_interest_enabled) }
       end
     end
 

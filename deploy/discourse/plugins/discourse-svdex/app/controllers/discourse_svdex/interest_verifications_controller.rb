@@ -3,12 +3,12 @@ module DiscourseSvdex
   class InterestVerificationsController < ::ApplicationController
     requires_plugin PLUGIN_NAME
     requires_login
-    before_action :ensure_staff, except: :request_review
+    before_action :ensure_staff
     before_action { response.headers["Cache-Control"] = "private, no-store" }
 
     def index
       user = User.find(params[:user_id])
-      render_json_dump(records: serialize_reviews(user), document_upload_requirements: InterestVerification.document_upload_requirements)
+      render_json_dump(records: serialize_reviews(user))
     end
     def create
       RateLimiter.new(current_user, "svdex-capacity-review", 30, 1.minute).performed!
@@ -22,13 +22,6 @@ module DiscourseSvdex
       row = InterestVerification.find(params[:id])
       InterestVerification.revoke!(row, current_user)
       render_json_dump(success: true)
-    end
-    def request_review
-      raise Discourse::NotFound unless SiteSetting.svdex_interest_enabled
-      RateLimiter.new(current_user, "svdex-capacity-request", 5, 1.day).performed!
-      row = InterestIndication.find_by!(id: params[:id], user: current_user)
-      topic = InterestVerification.request_review!(row, current_user)
-      render_json_dump(url: topic.relative_url)
     end
     def targets
       query = params[:name].to_s.strip.first(100)

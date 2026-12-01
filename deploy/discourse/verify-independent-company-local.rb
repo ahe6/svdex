@@ -72,35 +72,32 @@ User.transaction do
     guest.put "#{endpoint}/buy.json", params: input
     profile_assert!(guest.response.status == 403, "independent company interest requires login")
     signed_in.put "#{endpoint}/buy.json", params: input, headers: member_headers
-    profile_assert!(signed_in.response.status == 200, "a member can indicate interest with no official company account")
+    profile_assert!(signed_in.response.status == 403, "the legacy endpoint cannot create new private interest")
+    historical = { user: member, side: "buy", market: "either", amount_cents: 100_000, currency: "USD", expires_at: 30.days.from_now }
+    DiscourseSvdex::InterestIndication.create!(historical.merge(company_profile_id: record.id))
+    signed_in.put "#{endpoint}/buy.json", params: input, headers: member_headers
+    profile_assert!(signed_in.response.status == 200, "saved interest can be edited without an official company account")
     row = DiscourseSvdex::InterestIndication.find_by!(company_profile_id: record.id, user: member, side: "buy")
     profile_assert!(row.organization_id.nil? && row.amount_cents == 125025 && row.aggregate_consent_at, "interest uses a company reference and exact cents with explicit aggregate consent")
     other = DiscourseSvdex::Prototypes::CompanyProfileRecord.create!(slug: "other-#{SecureRandom.hex(4)}", name: "Other Company", summary: "Independent infrastructure company.", listed: true)
+    DiscourseSvdex::InterestIndication.create!(historical.merge(company_profile_id: other.id))
     signed_in.put "/company-profile-interests/#{other.id}/buy.json", params: input, headers: member_headers
-    profile_assert!(signed_in.response.status == 200, "one investor can record interest in two account-free companies without ID collisions")
+    profile_assert!(signed_in.response.status == 200, "saved interest in two account-free companies can be edited without ID collisions")
     guest.get path
     profile_assert!(guest.response.parsed_body.dig("company", "interest_totals", "buy") == 125025, "consented current interest totals are visible to guests")
     signed_in.put "#{endpoint}/buy.json", params: { interest: input[:interest].merge(amount: "42.10", confirmation: "nonbinding") }, headers: member_headers
     profile_assert!(signed_in.response.status == 200 && row.reload.amount_cents == 4210 && row.aggregate_consent_at.nil?, "editing replaces one indication and can remove aggregate consent")
     guest.get path
     profile_assert!(guest.response.parsed_body.dig("company", "interest_totals", "buy").nil?, "non-consented amounts never enter public totals")
-    signed_in.get "/listings/my-interest.json", headers: member_headers
-    history = signed_in.response.parsed_body.fetch("records").find { |item| item["id"] == row.id && item["kind"] == "interest" }
-    profile_assert!(history.dig("organization", "url") == "/company/#{record.slug}" && history.dig("organization", "interest_endpoint") == endpoint && history["can_edit"], "My Bids links and edits the independent company rather than an account with the same numeric ID")
     editor.get "#{endpoint}.json", headers: headers
     profile_assert!(editor.response.parsed_body.fetch("interest").empty?, "another account never receives the investor's own records as its own")
     signed_in.put "#{endpoint}/sell.json", params: input, headers: member_headers
-    profile_assert!(signed_in.response.status == 400, "sell interest still requires secondary-market terms")
+    profile_assert!(signed_in.response.status == 403, "the legacy endpoint cannot create new private sell interest")
     signed_in.put "#{endpoint}/buy.json", params: { interest: input[:interest].merge(topic_id: 1) }, headers: member_headers
     profile_assert!(signed_in.response.status == 400, "company-wide interest cannot silently claim an offering reference")
     record.update!(listed: false)
     signed_in.get "#{endpoint}.json", headers: member_headers
     profile_assert!(signed_in.response.status == 404, "unpublished company interest endpoints are unavailable to ordinary members")
-    signed_in.get "/listings/my-interest.json", headers: member_headers
-    hidden = signed_in.response.parsed_body.fetch("records").find { |item| item["id"] == row.id && item["kind"] == "interest" }
-    profile_assert!(hidden["organization"].nil? && !hidden["can_edit"], "owner history redacts an unpublished company but preserves the investor's amount")
-    signed_in.delete "/listings/my-interest/interest/#{row.id}.json", headers: member_headers
-    profile_assert!(signed_in.response.status == 200 && row.reload.withdrawn_at, "withdrawal still works after independent company publication is removed")
     record.update!(listed: true)
     directory = "/company-profiles.json"
     guest.get directory, params: { name: record.name }

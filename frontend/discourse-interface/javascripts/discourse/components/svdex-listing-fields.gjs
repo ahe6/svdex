@@ -8,7 +8,12 @@ import { service } from "@ember/service";
 import { on } from "@ember/modifier";
 import { fn } from "@ember/helper";
 
-const FIELDS = [
+export const DEAL_TYPES = [
+  { id: "offering", name: "Offering" },
+  { id: "secondary", name: "Secondary sale" },
+];
+
+export const LISTING_FIELDS = [
   { key: "svdex_summary", name: "Summary", hint: "What does the business do? Aim for about ten words.", max: 180 },
   { key: "svdex_post_money_valuation_usd", name: "Post-money valuation (USD)", hint: "Disclosed company valuation in whole US dollars", type: "number", min: 1, limit: 9007199254740991, step: 1 },
   { key: "svdex_total_funding", name: "Total funding", hint: "Company funding raised across all rounds, including currency", max: 80 },
@@ -24,13 +29,20 @@ const FIELDS = [
 ];
 
 export default class ListingFields extends Component {
+  @service site;
   @service siteSettings;
   get model() { return this.args.outletArgs.model; }
   get visible() {
-    return isOfferingCategory(this.model.categoryId, this.siteSettings) &&
+    return isOfferingCategory(this.model.categoryId, this.siteSettings, this.site) &&
       this.model.topicFirstPost && !this.model.privateMessage;
   }
+  dealTypes = DEAL_TYPES;
   instrumentOptions = INSTRUMENTS;
+  get dealType() { return this.model.svdex_deal_type || this.model.topic?.svdex_listing?.deal_type || "offering"; }
+  @action changeDealType(value) {
+    this.model.set("svdex_deal_type", value);
+    this.model.notifyPropertyChange("reply");
+  }
   get instrument() {
     const explicit = this.model.svdex_instrument_type ?? this.model.topic?.svdex_listing?.instrument_type;
     if (explicit) return explicit;
@@ -38,7 +50,7 @@ export default class ListingFields extends Component {
   }
   @action changeInstrument(value) { this.model.set("svdex_instrument_type", value || ""); this.model.notifyPropertyChange("reply"); }
   get fields() {
-    return FIELDS.filter(field => instrumentAllowsField(this.instrument, field.key.replace("svdex_", ""))).map(field => ({ ...field, type: field.type || "text",
+    return LISTING_FIELDS.filter(field => instrumentAllowsField(this.instrument, field.key.replace("svdex_", ""))).map(field => ({ ...field, type: field.type || "text",
       value: this.model[field.key] ?? this.model.topic?.svdex_listing?.[field.key.replace("svdex_", "")] ?? ""
     }));
   }
@@ -49,6 +61,11 @@ export default class ListingFields extends Component {
   }
   <template>
     {{#if this.visible}}
+      <div class="svdex-instrument-selector">
+        <label>Deal type</label>
+        <ComboBox @content={{this.dealTypes}} @value={{this.dealType}} @onChange={{this.changeDealType}}
+          @options={{hash headerAriaLabel="Deal type" filterable=false}} />
+      </div>
       <details class="svdex-composer-details">
         <summary>Offering details</summary>
         <div class="svdex-instrument-selector">

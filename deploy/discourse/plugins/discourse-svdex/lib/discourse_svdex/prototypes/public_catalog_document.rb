@@ -6,13 +6,12 @@ module DiscourseSvdex
     module PublicCatalogDocument
       extend self
       FORMAT = "svdex-public-catalog-v1"
-      KINDS = %w[companies funds people products securities].freeze
+      KINDS = %w[companies funds people securities].freeze
       KEYS = %w[schema_version id name summary tag sector location facts sources].freeze
       SECURITY_TERMS = %w[terms valuation_cap conversion_discount strike_price expiration interest_rate offering_size funds_raised total_funding minimum post_money_valuation_usd].freeze
       FIELDS = {
-        "funds" => %w[aum_usd strategy_focus vintage_year fund_life fund_domicile manager_name facts_as_of source_url],
+        "funds" => %w[aum_usd strategy_focus vintage_year fund_life fund_domicile manager_name manager_companies svdex_affiliated facts_as_of source_url],
         "people" => %w[role focus birth_year birth_year_source net_worth net_worth_source net_worth_date net_worth_basis],
-        "products" => %w[description status company_tag price includes delivery],
         "securities" => %w[description instrument_type topic_id] + SECURITY_TERMS,
       }.freeze
       Invalid = CatalogDocument::Invalid
@@ -38,7 +37,13 @@ module DiscourseSvdex
         raise Invalid, "Unsupported fact fields" unless facts.is_a?(Hash) && (facts.keys - FIELDS.fetch(kind)).empty?
         facts.each do |key, value|
           next if value.nil?
-          if key == "birth_year"
+          if key == "manager_companies"
+            unless value.is_a?(Array) && value.length <= 20 && value.uniq == value && value.all? { |id| id.is_a?(String) && id.length <= 80 && id.match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/) }
+              raise Invalid, "Use unique company catalog IDs for fund managers"
+            end
+          elsif key == "svdex_affiliated"
+            raise Invalid, "Use true or false for SVDEX affiliation" unless value == true || value == false
+          elsif key == "birth_year"
             range = value.is_a?(String) && value.match?(/\A\d{4}\s*[-–—]\s*\d{4}\z/)
             raise Invalid, "Use a whole birth year or a birth year range" unless value.is_a?(Integer) || range
           elsif %w[aum_usd vintage_year].include?(key)
@@ -72,11 +77,6 @@ module DiscourseSvdex
           date!(facts["net_worth_date"])
           CatalogDocument.url!(facts["net_worth_source"])
           raise Invalid, "Net worth needs a public HTTPS source" unless facts["net_worth_source"].start_with?("https://")
-        end
-        if kind == "products"
-          raise Invalid, "Use launched or presales product status" unless %w[launched presales].include?(facts["status"])
-          raise Invalid, "Product description required" unless facts["description"]
-          CatalogDocument.text!(facts["company_tag"], 120, "company tag", nullable: true)
         end
         if kind == "securities"
           raise Invalid, "Choose a supported security instrument" unless %w[equity safe convertible_note debt warrant other].include?(facts["instrument_type"])

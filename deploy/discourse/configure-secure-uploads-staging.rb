@@ -24,7 +24,6 @@ SiteSetting.enable_s3_uploads = true
 SiteSetting.secure_uploads = true
 SiteSetting.secure_uploads_allow_embed_images_in_emails = false
 SiteSetting.authorized_extensions = (SiteSetting.authorized_extensions.split("|") + ["pdf"]).uniq.join("|")
-SiteSetting.svdex_interest_document_uploads_enabled = false if SiteSetting.respond_to?(:svdex_interest_document_uploads_enabled)
 puts JSON.generate(host: GlobalSetting.hostname, s3: SiteSetting.Upload.enable_s3_uploads, secure: SiteSetting.secure_uploads,
   secure_images_in_email: SiteSetting.secure_uploads_allow_embed_images_in_emails, pdf: SiteSetting.authorized_extensions.split("|").include?("pdf"),
   intake_enabled: false, store: Discourse.store.class.name)

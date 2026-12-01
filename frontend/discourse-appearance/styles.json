@@ -5,5 +5,6 @@
   "styles/04-offering-cards.scss",
   "styles/05-navigation.scss",
   "styles/06-chat-and-financial-activity.scss",
-  "styles/07-responsive-refinements.scss"
+  "styles/07-responsive-refinements.scss",
+  "styles/08-feed-columns.scss"
 ]

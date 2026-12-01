@@ -8,10 +8,13 @@ end
 Topic.transaction do
   actor = User.find_by!(username: "svdex")
   discussion = Category.find_by!(slug: "discussion")
-  products = Category.find(SiteSetting.svdex_products_category_id)
-  presales = Category.find(SiteSetting.svdex_presales_category_id)
   events = Category.find(SiteSetting.svdex_events_category_id)
-  create = ->(category, title, **fields) { PostCreator.create!(actor, title: "#{title} #{SecureRandom.hex(5)}", raw: "Details for this community research topic.", category: category.id, skip_validations: true, skip_jobs: true, **fields).topic }
+  create = ->(category, title, tags: [], **fields) do
+    tags |= ["506c"] if category.id == SiteSetting.svdex_public_offerings_category_id.to_i
+    tags |= ["506b"] if category.id == SiteSetting.svdex_private_offerings_category_id.to_i
+    PostCreator.create!(actor, title: "#{title} #{SecureRandom.hex(5)}", raw: "Details for this community research topic.",
+      category: category.id, tags: tags, skip_validations: true, skip_jobs: true, **fields).topic
+  end
   old, fresh = create.call(discussion, "Older research"), create.call(discussion, "New research")
   old.update_columns(created_at: 3.days.ago, bumped_at: Time.current)
   fresh.update_columns(created_at: 1.day.ago, bumped_at: 1.day.ago)
@@ -24,20 +27,9 @@ Topic.transaction do
   older_update, fresh_update = create.call(updates, "Older company update"), create.call(updates, "Fresh company update")
   older_update.update_columns(created_at: 3.days.ago, bumped_at: Time.current)
   fresh_update.update_columns(created_at: 1.day.ago, bumped_at: 1.day.ago)
-  feed_assert!(select.call(TopicQuery.new(nil).list_latest, [older_update.id, fresh_update.id]) == [older_update.id, fresh_update.id], "Home Latest defaults to native recent activity")
-  product = create.call(products, "Research workspace")
-  campaign = create.call(presales, "Research hardware campaign", svdex_presale_product_id: product.id)
-  feed_assert!(select.call(TopicQuery.new(nil, category: products.id).list_latest, [product.id, campaign.id]).sort == [product.id, campaign.id].sort, "Products stays mixed by default")
-  feed_assert!(select.call(TopicQuery.new(nil, category: products.id, svdex_presales: "1").list_latest, [product.id, campaign.id]) == [campaign.id], "Pre-sales availability filters by category before pagination")
-  feed_assert!(select.call(TopicQuery.new(nil, category: products.id, svdex_presales: "0").list_latest, [product.id, campaign.id]) == [product.id], "Launched availability excludes pre-sales before pagination")
+  feed_assert!(select.call(TopicQuery.new(nil).list_latest, [older_update.id, fresh_update.id]) == [fresh_update.id, older_update.id], "Updates Latest uses publication order after replies")
   guest = ActionDispatch::Integration::Session.new(Rails.application)
   guest.host! "localhost"
-  guest.get "#{products.url}/l/top.json?period=all&svdex_presales=1"
-  feed_assert!(guest.response.status == 200 && guest.response.parsed_body.dig("topic_list", "topics").none? { |t| t["id"] == product.id }, "native Top accepts the same pre-sales filter")
-  presales_count = -> { TopicQuery.new(nil, category: presales.id).list_latest.topics.first.attributes.fetch("svdex_catalog_count").to_i }
-  open_count = presales_count.call
-  campaign.update!(closed: true)
-  feed_assert!(presales_count.call == open_count - 1, "Pre-sales count excludes closed campaigns")
   dated = lambda do |label, start, finish, category = events|
     topic = create.call(category, label)
     event = DiscourseEvents::Events::Event.create!(id: topic.first_post.id, original_starts_at: start, original_ends_at: finish)
@@ -59,6 +51,61 @@ Topic.transaction do
     securities = TopicQuery.new(viewer, category: parent_id, svdex_view: "directory").list_latest
     feed_assert!(select.call(securities, security_ids) == [public_offer.id], "Securities exposes only visible public offerings to #{viewer ? 'staff' : 'guests'}")
   end
+  explicit_debt = create.call(public_offer.category, "A SAFE title with an explicitly saved instrument", svdex_instrument_type: "debt")
+  legacy_bond = create.call(public_offer.category, "Legacy bond")
+  private_bond = create.call(private_event.category, "Restricted bond")
+  guest.get "/c/offerings/#{parent_id}/l/latest.json", params: { svdex_security: "debt" }
+  visible_ids = guest.response.parsed_body.dig("topic_list", "topics").map { |topic| topic["id"] }
+  scenario_ids = [explicit_debt.id, legacy_bond.id, private_bond.id]
+  feed_assert!(guest.response.status == 200 && (visible_ids & scenario_ids).sort == [explicit_debt.id, legacy_bond.id].sort,
+    "Security filters by the saved or legacy instrument and preserves private offering access")
+  guest.get "/c/offerings/#{parent_id}/l/latest.json", params: { svdex_security: "unknown" }
+  feed_assert!(guest.response.status == 400, "Security rejects unsupported instruments")
+
+  public_secondary = create.call(public_offer.category, "Public shareholder resale", svdex_deal_type: "secondary", svdex_instrument_type: "equity")
+  private_secondary = create.call(private_event.category, "Restricted shareholder resale", svdex_deal_type: "secondary")
+  deal_ids = [public_offer.id, public_secondary.id, private_secondary.id]
+  parent_feed = "/c/offerings/#{parent_id}/l/latest.json"
+  guest.get parent_feed
+  feed_assert!(guest.response.status == 200 &&
+    (guest.response.parsed_body.dig("topic_list", "topics").map { |topic| topic["id"] } & deal_ids) == [public_offer.id],
+    "Default Deals lists offerings and excludes secondary sales")
+  guest.get parent_feed, params: { svdex_deal_type: "secondary", svdex_security: "equity" }
+  secondary_response = guest.response.parsed_body.dig("topic_list", "topics")
+  feed_assert!(guest.response.status == 200 && (secondary_response.map { |topic| topic["id"] } & deal_ids) == [public_secondary.id] &&
+    secondary_response.find { |topic| topic["id"] == public_secondary.id }.dig("svdex_listing", "deal_type") == "secondary",
+    "Secondaries accepts native filters and preserves visibility for guests")
+  staff_secondaries = TopicQuery.new(actor, category: parent_id, svdex_deal_type: "secondary").list_latest
+  feed_assert!(select.call(staff_secondaries, deal_ids).sort == [public_secondary.id, private_secondary.id].sort,
+    "Members with access see private secondary sales in the same view")
+
+  interest = Category.find_by!(slug: "interest", parent_category_id: nil)
+  buy = create.call(interest, "Looking to buy shares", tags: ["buy-interest"])
+  sell = create.call(interest, "Looking to sell shares", tags: ["sell-interest"])
+  side_ids = [buy.id, sell.id, *deal_ids]
+  [nil, actor].each do |viewer|
+    bids = TopicQuery.new(viewer, category: interest.id, svdex_interest_side: "buy").list_latest
+    asks = TopicQuery.new(viewer, category: interest.id, svdex_interest_side: "sell").list_latest
+    expected_asks = [sell.id, public_secondary.id]
+    expected_asks << private_secondary.id if viewer
+    feed_assert!(select.call(bids, side_ids) == [buy.id] && select.call(asks, side_ids).sort == expected_asks.sort,
+      "Bids and Asks separate interest and preserve secondary listing access for #{viewer ? 'staff' : 'guests'}")
+  end
+  guest.get "#{interest.url}/l/latest.json", params: { svdex_interest_side: "sell" }
+  asks_ids = guest.response.parsed_body.dig("topic_list", "topics").map { |topic| topic["id"] }
+  feed_assert!(guest.response.status == 200 && (asks_ids & side_ids).sort == [sell.id, public_secondary.id].sort,
+    "The Asks URL lists only public asks and public secondary listings for guests")
+
+  feed_assert!(PostRevisor.new(public_secondary.first_post).revise!(actor, svdex_deal_type: "offering") &&
+    public_secondary.reload.custom_fields["svdex_deal_type"] == "offering",
+    "Existing deals can change their saved type")
+  guest.get parent_feed, params: { svdex_deal_type: "invalid" }
+  feed_assert!(guest.response.status == 400, "Deals rejects unsupported types")
+
+  guest.get "#{interest.url}/l/latest.json", params: { tags: "buy-interest", match_all_tags: true }
+  visible_ids = guest.response.parsed_body.dig("topic_list", "topics").map { |topic| topic["id"] }
+  feed_assert!(guest.response.status == 200 && (visible_ids & [buy.id, sell.id]) == [buy.id],
+    "Native interest category links still support tag filtering")
   all = [ongoing, soon, later, recent, older, private_event].map(&:id)
   upcoming = TopicQuery.new(nil, category: events.id).list_latest
   feed_assert!(select.call(upcoming, all) == [ongoing.id, soon.id, later.id], "Upcoming includes ongoing events and orders by native start date")

@@ -29,6 +29,14 @@ Post.transaction do
   serialized = ReviewableQueuedPostSerializer.new(reviewable, scope: actor.guardian, root: false).as_json
   fields.each { |key, value| raise "Reviewer cannot see field: #{key}" unless serialized.fetch(:payload)[key.to_s] == value }
   raise "Wrong review category" unless reviewable.category_id == category.id
+  begin
+    reviewable.perform(actor, :approve_post)
+    raise "Approval without the required exemption published an offering"
+  rescue Discourse::InvalidParameters
+    raise "Failed approval changed the review state" unless reviewable.reload.pending? && !Topic.exists?(title: title)
+  end
+  reviewable.payload["tags"] = tags + ["506c"]
+  reviewable.save!
   approved = reviewable.perform(actor, :approve_post)
   raise "Approval failed" unless approved.success?
   post = approved.created_post
@@ -38,7 +46,7 @@ Post.transaction do
     expected = key == :svdex_post_money_valuation_usd ? value.to_i : value
     raise "Approved field lost: #{key}" unless topic.custom_fields[key.to_s] == expected
   end
-  raise "Company tags lost" unless (topic.tags.pluck(:name) & tags).size == tags.size
+  raise "Company or exemption tags lost" unless ((tags + ["506c"]) - topic.tags.pluck(:name)).empty?
   raise "Approved offering visibility tag missing" unless topic.tags.exists?(name: "public-offering")
   reply = NewPostManager.new(create_user.call, topic_id: topic.id, raw: "When does the offering close and when are the next company updates?", skip_jobs: true).perform
   raise "Reply unexpectedly queued" unless reply.success? && reply.action == :create_post

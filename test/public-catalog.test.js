@@ -12,8 +12,8 @@ test("public catalog accepts sourced typed facts and rejects private or unsuppor
   const person = {...base,facts:{role:"Partner"}};
   const product = {...base,facts:{description:"Research instrument details.",status:"launched",company_tag:"research-company"}};
   const security = {...base,tag:null,facts:{description:"Public instrument details.",instrument_type:"debt",interest_rate:"8% per year",topic_id:123}};
-  assert.deepEqual(validate([["funds",fund],["people",person],["products",product],["securities",security]]),[true,true,true,true]);
-  const bad = [["funds",{...base,facts:{source_url:"javascript:alert(1)"}}],["funds",{...fund,email:"private@example.org"}],["funds",{...fund,facts:{aum_usd:10}}],["people",{...person,facts:{net_worth:"$1M"}}],["products",{...product,facts:{...product.facts,status:"security"}}],["products",{...product,facts:{...product.facts,api_key:"private"}}],["funds",{...fund,id:"../account"}]];
+  assert.deepEqual(validate([["funds",fund],["people",person],["securities",security]]),[true,true,true]);
+  const bad = [["funds",{...base,facts:{source_url:"javascript:alert(1)"}}],["funds",{...fund,email:"private@example.org"}],["funds",{...fund,facts:{aum_usd:10}}],["people",{...person,facts:{net_worth:"$1M"}}],["products",product],["funds",{...fund,id:"../account"}]];
   assert.deepEqual(validate(bad),bad.map(()=>false));
   const invalidSecurityFacts = [{category_id: 4}, {private: true}, {topic_id: "4"}, {topic_id: null}, {instrument_type: "unrecognized"}];
   assert.deepEqual(validate(invalidSecurityFacts.map(fields=>["securities",{...security,facts:{...security.facts,...fields}}])),[false,false,false,false,false]);

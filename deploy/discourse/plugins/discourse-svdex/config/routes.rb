@@ -7,15 +7,13 @@ DiscourseSvdex::Engine.routes.draw do
   get "/interest-verifications/users/:user_id" => "interest_verifications#index", defaults: { format: :json }
   post "/interest-verifications/users/:user_id" => "interest_verifications#create", defaults: { format: :json }
   delete "/interest-verifications/:id" => "interest_verifications#destroy", defaults: { format: :json }
-  post "/interest-verifications/requests/:id" => "interest_verifications#request_review", defaults: { format: :json }
-  get "/my-interest" => "my_interest#index", defaults: { format: :json }
-  delete "/my-interest/:kind/:id" => "my_interest#destroy", defaults: { format: :json }
-  get "/offering-bids/:topic_id" => "offering_bids#index", defaults: { format: :json }
-  put "/offering-bids/:topic_id" => "offering_bids#update", defaults: { format: :json }
-  delete "/offering-bids/:topic_id" => "offering_bids#destroy", defaults: { format: :json }
+  get "/market-topics/:target" => "market_topics#index", defaults: { format: :json }
+  post "/market-topics/:target" => "market_topics#create", defaults: { format: :json }
+  delete "/market-topics/:target/:id" => "market_topics#destroy", defaults: { format: :json }
   get "/interests/:organization_id" => "interests#index", defaults: { format: :json }
   put "/interests/:organization_id/:side" => "interests#update", defaults: { format: :json }
   delete "/interests/:organization_id/:side" => "interests#destroy", defaults: { format: :json }
+  get "/event-locations" => "event_locations#index", defaults: { format: :json }
   get "/company-directory" => "company_directory#index", defaults: { format: :json }
   get "/company-profile/:username" => "company_directory#profile", defaults: { format: :json }
   get "/company-details/:user_id" => "company_details#show", defaults: { format: :json }
@@ -23,6 +21,7 @@ DiscourseSvdex::Engine.routes.draw do
   get "/" => "listings#index"
   get ".json" => "listings#index"
   get "/companies" => "listings#companies", defaults: { format: :json }
+  get "/previews" => "listings#previews", defaults: { format: :json }
   get "/watchlist" => "listings#saved"
   get "/:id" => "listings#show"
 end

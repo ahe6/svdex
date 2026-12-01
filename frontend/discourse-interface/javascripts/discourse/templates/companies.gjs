@@ -1,13 +1,5 @@
-import CatalogProposalAction from "../components/svdex-catalog-proposal.gjs";
-import Component from "@glimmer/component";
-import { action } from "@ember/object";
-import { service } from "@ember/service";
-import CompanyApplication from "../components/svdex-company-application.gjs";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import DiscourseURL from "discourse/lib/url";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { hash } from "@ember/helper";
-import DirectoryInterestAction from "../components/svdex-directory-interest-action.gjs";
 import DirectoryTable from "../components/svdex-companies-table.gjs";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
@@ -15,37 +7,16 @@ import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import lazyHash from "discourse/helpers/lazy-hash";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import CompanyMobileControls from "../components/svdex-company-mobile-controls.gjs";
+import CompanyFilters from "../components/svdex-company-filters.gjs";
+import DirectorySearchTrigger from "../components/svdex-directory-search-trigger.gjs";
+import SidebarAction from "../components/svdex-sidebar-action.gjs";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DLoadMore from "discourse/ui-kit/d-load-more";
-import { i18n } from "discourse-i18n";
 
-class AddOrganization extends Component {
-  @service site;
-  @service siteSettings;
-  @service currentUser;
-  @service store;
-  @service modal;
-
-  get label() { return this.args.kind === "funds" ? "Add fund" : "Add company"; }
-
-  @action async open() {
-    if (!this.currentUser) return DiscourseURL.routeTo("/login");
-    try {
-      const group = await this.store.find("group", this.siteSettings.svdex_companies_group_name);
-      this.modal.show(CompanyApplication, { model: { group, kind: this.args.kind } });
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
-  <template>
-    <DButton @icon="plus" @action={{this.open}} @translatedLabel={{if this.site.mobileView null this.label}}
-      @translatedAriaLabel={{this.label}} @translatedTitle={{this.label}} class="btn-primary svdex-company-application" />
-  </template>
-}
+import AddRecord from "../components/svdex-add-record.gjs";
+import CompanyTabs from "../components/svdex-securities-tabs.gjs";
 
 export default <template>
   {{#if @controller.model.canLoadMore}}
@@ -68,26 +39,22 @@ export default <template>
               @outletArgs={{lazyHash model=@controller.model}}
             />
           </span>
-          <div class="directory-controls">
-            <div class="period-controls">
-              <h2>{{if @controller.isFund "Funds" "Companies"}}</h2>
-              <span class="svdex-directory-heading-count">
-                <span aria-hidden="true">{{or @controller.model.totalRows 0}}</span>
-                <span class="sr-only">{{i18n @controller.countKey count=(or @controller.model.totalRows 0)}}</span>
-              </span>
-            </div>
-            <div class="svdex-company-directory-tools">
-            <div class="inline-form">
-              <DFilterInput
-                @containerClass="filter-name svdex-directory-search"
-                @icons={{hash left="magnifying-glass"}}
-                @value={{@controller.nameInput}}
-                @filterAction={{withEventValue @controller.onUsernameFilterChanged}}
-                class="no-blur"
-                placeholder={{@controller.searchLabel}}
-                aria-label={{@controller.searchLabel}}
-              />
-              <CompanyMobileControls @controller={{@controller}} />
+          <h1 class="sr-only">{{if @controller.isFund "Funds" "Companies"}}</h1>
+          <div class="directory-controls svdex-filter-bar {{if @controller.screener 'svdex-company-screener-toolbar'}}">
+            <div class="svdex-filter-bar__actions">
+              <SidebarAction @kind="search">
+                <DFilterInput
+                  @containerClass="filter-name svdex-directory-search"
+                  @icons={{hash left="magnifying-glass"}}
+                  @value={{@controller.nameInput}}
+                  @filterAction={{withEventValue @controller.onUsernameFilterChanged}}
+                  class="no-blur"
+                  placeholder={{@controller.searchLabel}}
+                  aria-label={{@controller.searchLabel}}
+                />
+                <DirectorySearchTrigger @controller={{@controller}} />
+              </SidebarAction>
+              <CompanyFilters @controller={{@controller}} />
               {{#if @controller.showGroupFilter}}
                 <ComboBox
                   class="directory-group-selector"
@@ -101,24 +68,16 @@ export default <template>
                 @name="users-directory-controls"
                 @outletArgs={{lazyHash model=@controller.model}}
               />
+              <SidebarAction @kind="create">
+                <AddRecord @kind={{if @controller.isFund "fund" "company"}} />
+              </SidebarAction>
             </div>
-            <DirectoryInterestAction @controller={{@controller}} />
-            <CatalogProposalAction @kind={{if @controller.isFund "funds" "companies"}}>
-              <AddOrganization @kind={{if @controller.isFund "funds" "companies"}} />
-            </CatalogProposalAction>
-            </div>
+            {{#if @controller.screener}}<CompanyTabs @mobile={{true}} />{{/if}}
           </div>
 
           <DConditionalLoadingSpinner @condition={{@controller.isLoading}}>
             {{#if @controller.model.content}}
-              <DirectoryTable
-                @controller={{@controller}}
-                @identityKey={{@controller.identityKey}}
-                @asc={{@controller.asc}}
-                @items={{@controller.model.content}}
-                @order={{@controller.order}}
-                @updateOrderAndAsc={{@controller.updateOrderAndAsc}}
-              />
+              <DirectoryTable @controller={{@controller}} @items={{@controller.model.content}} />
               <DConditionalLoadingSpinner
                 @condition={{@controller.model.loadingMore}}
               />

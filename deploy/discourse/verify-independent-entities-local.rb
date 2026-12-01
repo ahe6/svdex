@@ -40,8 +40,8 @@ model.transaction do
   entity_assert!(guest.response.status == 404, "company profile URLs cannot alias a fund")
   guest.get "/fund-profiles.json?name=Harbor&svdex_aum=10m_100m"
   entity_assert!(guest.response.status == 200 && guest.response.parsed_body.fetch("profiles").any? { |entry| entry.dig("profile", "id") == fund.id }, "independent fund search and AUM ranges use fund facts")
-  guest.get "/person-profiles.json?svdex_organization=#{fund.id}&svdex_location=United%20States"
-  entity_assert!(guest.response.status == 200 && guest.response.parsed_body.fetch("profiles").map { |entry| entry.dig("profile", "id") } == [person.id], "people filter by independent current organization and location")
+  guest.get "/person-profiles.json?svdex_organization=#{fund.id}&svdex_location=United%20States&svdex_role=Partner"
+  entity_assert!(guest.response.status == 200 && guest.response.parsed_body.fetch("profiles").map { |entry| entry.dig("profile", "id") } == [person.id], "people filter by independent current organization, role and location")
   person_path = "/person-profiles/#{person.slug}.json"
   app.put person_path, params: { profile: { name: "Changed" } }, headers: headers
   entity_assert!(app.response.status == 403 && person.reload.name == "Alex Rivera", "ordinary members cannot rewrite curated person facts")
@@ -52,8 +52,9 @@ model.transaction do
   editor.get "/session/csrf.json"
   staff_headers = { "X-CSRF-Token" => editor.response.parsed_body.fetch("csrf"), "HTTP_ACCEPT" => "application/json", "X-Requested-With" => "XMLHttpRequest" }
   editor.post "/session.json", params: { login: reviewer.username, password: password }, headers: staff_headers
-  editor.put person_path, params: { profile: { facts: { role: "Managing Partner" } } }, headers: staff_headers
+  editor.put person_path, params: { profile: { facts: { role: "Managing Partner", past_affiliations: "Harbor Instruments\nCedarline Systems" } } }, headers: staff_headers
   entity_assert!(editor.response.status == 200 && person.reload.facts["role"] == "Managing Partner", "staff edit professional facts without a fabricated user account")
+  entity_assert!(editor.response.parsed_body.dig("person", "past_affiliations") == ["Harbor Instruments", "Cedarline Systems"], "staff can edit the independent past affiliation list")
   editor.put person_path, params: { profile: { facts: { net_worth: "$10M" } } }, headers: staff_headers
   entity_assert!(editor.response.status == 400 && person.reload.facts["net_worth"].nil?, "unsourced person net-worth claims cannot be saved")
   sourced = { net_worth: "$8M–$12M", net_worth_source: "https://example.org/research", net_worth_date: Date.current.iso8601, net_worth_basis: "Published estimate; uncertain and not liquid capital." }
@@ -81,23 +82,57 @@ model.transaction do
   end
   editor.put "/fund-profiles/#{fund.slug}.json", params: { profile: { facts: { aum_usd: "26000000" } } }, headers: staff_headers
   entity_assert!(editor.response.status == 200 && fund.reload.facts["aum_usd"] == 26_000_000, "staff update fund AUM through the native-style profile editor endpoint")
+  manager = model.create!(kind: "companies", slug: "manager-#{SecureRandom.hex(4)}", name: "Harbor Management", listed: true)
+  hidden_manager = model.create!(kind: "companies", slug: "manager-#{SecureRandom.hex(4)}", name: "Unlisted Management", listed: false)
+  fund_path = "/fund-profiles/#{fund.slug}.json"
+  app.put fund_path, params: { profile: { manager_ids: [manager.id] } }, headers: headers, as: :json
+  entity_assert!(app.response.status == 403, "ordinary members cannot edit fund managers")
+  editor.put fund_path, params: { profile: { manager_ids: [person.id] } }, headers: staff_headers, as: :json
+  entity_assert!(editor.response.status == 400, "manager assignments require a company profile")
+  editor.put fund_path, params: { profile: { manager_ids: [manager.id, hidden_manager.id], facts: { svdex_affiliated: true } } }, headers: staff_headers, as: :json
+  entity_assert!(editor.response.status == 200 && fund.reload.facts["svdex_affiliated"] == true, "staff can record managers and explicit affiliation")
+  guest.get fund_path
+  entity_assert!(guest.response.parsed_body.dig("company", "fund_managers").pluck("url") == [manager.profile_url], "funds link only to visible manager profiles")
+  guest.get "/company-profiles/#{manager.slug}.json"
+  entity_assert!(guest.response.parsed_body.dig("company", "managed_funds_url") == "#{manager.profile_url}?view=funds", "manager profiles link to their Funds view")
+  guest.get "/fund-profiles.json", params: { svdex_manager: manager.id, svdex_affiliation: "svdex" }
+  entity_assert!(guest.response.parsed_body.fetch("profiles").pluck("profile").pluck("id") == [fund.id], "manager and affiliation filters combine before pagination")
+  guest.get "/fund-profiles.json", params: { svdex_manager: hidden_manager.id }
+  entity_assert!(guest.response.parsed_body.fetch("profiles").empty?, "an unlisted manager cannot be discovered through the fund filter")
   app.put "/company-profile-interests/#{person.id}/buy.json", params: { interest: { amount: "1", currency: "USD", confirmation: "nonbinding" } }, headers: headers
   entity_assert!(app.response.status == 404, "person profiles do not accept company/fund financial interest")
   indication = DiscourseSvdex::InterestIndication.create!(company_profile_id: fund.id, user: member, side: "buy", market: "either", amount_cents: 12_345, currency: "USD", expires_at: 30.days.from_now)
   app.get "/company-profile-interests/#{fund.id}.json", headers: headers
   entity_assert!(app.response.status == 200 && app.response.parsed_body.fetch("interest").first["amount_cents"] == 12_345, "fund interest uses its own profile ID and preserves exact cents")
-  app.get "/listings/my-interest.json", headers: headers
-  entity_assert!(app.response.status == 200 && app.response.body.include?(fund.profile_url), "owner history links independent fund interest to the fund profile")
   [fund, person].each do |record|
     DiscourseSvdex::Prototypes::CompanyRelationships.record_discovery!(record, staff, { "provenance" => "discovered", "status" => "accepted", "contributor" => member.username, "listed_at" => record.created_at.iso8601(6), "reason" => "Reviewed public source and initial contribution" })
     history = DiscourseSvdex::Discoveries.history(member, Guardian.new(member), type: record.kind)
     entity_assert!(history[:records].any? { |entry| entry[:url] == record.profile_url && entry[:kind] == record.kind }, "#{record.kind} discovery history retains independent identity")
   end
   fund.update!(listed: false)
+  guest.get "/company-profiles/#{manager.slug}.json"
+  entity_assert!(guest.response.parsed_body.dig("company", "managed_funds_url").nil?, "a manager's unlisted funds do not add a public link")
   guest.get person_path
   entity_assert!(guest.response.status == 200 && guest.response.parsed_body.dig("person", "organizations").empty?, "unpublished fund affiliations do not leak on public people profiles")
   guest.get "/fund-profiles/#{fund.slug}.json"
   entity_assert!(guest.response.status == 404, "unpublished fund profiles remain private")
+
+  %w[companies people].each do |kind|
+    slug = "page-check-#{SecureRandom.hex(5)}"
+    model.insert_all!((1..527).map do |number|
+      { kind: kind, slug: "#{slug}-#{number}", name: format("%s %04d", slug, number), listed: number != 527 }
+    end)
+    path = kind == "people" ? "/person-profiles.json" : "/company-profiles.json"
+    params = { name: slug, order: "username", asc: "true", svdex_screener: "1" }
+    [[0, 25, 1, true], [20, 25, 501, true], [21, 1, 526, false], [22, 0, nil, false]].each do |index, size, first, more|
+      guest.get path, params: params.merge(page: index)
+      data = guest.response.parsed_body
+      profiles = data.fetch("profiles")
+      entity_assert!(guest.response.ok? && profiles.size == size && data.fetch("total") == 526 &&
+        data.fetch("has_more") == more && profiles.first&.dig("profile", "slug") == (first && "#{slug}-#{first}"),
+        "#{kind} page #{index} keeps stable ordering, accurate totals and unpublished records private beyond 500 entries")
+    end
+  end
   raise ActiveRecord::Rollback
 end
 puts "Independent entity checks complete; scenario records rolled back."

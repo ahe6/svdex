@@ -62,7 +62,7 @@ The pinned native helper permits any signed-in user to retrieve an unposted
 secure upload when its URL is known and `access_control_post_id` is unset. The
 SVDEX `SecureDraftUploads` guard limits that draft state to its uploader and staff.
 Posted attachments still use native post/PM authorization; public uploads are
-unchanged. The document intake readiness gate requires this guard. The helper is
+unchanged. The former verification intake used this guard. The helper is
 tracked in upstream contracts so an upstream change prompts review.
 
 ## Staging evidence, 2026-11-19

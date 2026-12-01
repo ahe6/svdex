@@ -15,6 +15,7 @@
   .svdex-field:first-of-type { grid-column: 1 / -1; }
   input { width: 100%; margin: 0; box-sizing: border-box; }
 }
+
 .mobile-view {
   .svdex-topic-overview dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   // Core tag boxes have a fixed 300px width, wider than a 320px page's content.
@@ -129,6 +130,3 @@
   .category-list { margin-bottom: 0; }
   .more-topics { margin-top: 1em; }
 }
-
-// A pre-sale has two paired product details after its full-width summary.
-.svdex-composer-fields.svdex-presale-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

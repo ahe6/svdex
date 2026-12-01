@@ -3,7 +3,7 @@ abort "Local only" unless GlobalSetting.hostname == "localhost" && SiteSetting.p
 category = Category.find(SiteSetting.svdex_public_offerings_category_id)
 actor = Discourse.system_user
 Post.transaction do
-  post = PostCreator.create!(actor, title: "Financial fields #{SecureRandom.hex(5)}", raw: "Transaction-scoped field verification.", category: category.id,
+  post = PostCreator.create!(actor, title: "Financial fields #{SecureRandom.hex(5)}", raw: "Transaction-scoped field verification.", category: category.id, tags: %w[506c],
     svdex_instrument_type: "debt", svdex_funds_raised: "USD 250,000", svdex_offering_size: "USD 2,000,000",
     svdex_interest_rate: "8% annually", svdex_terms: "36-month maturity", svdex_post_money_valuation_usd: "50000000", skip_validations: true, skip_jobs: true)
   topic = post.topic.reload

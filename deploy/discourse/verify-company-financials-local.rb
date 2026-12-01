@@ -150,10 +150,14 @@ User.transaction do
   svdex.update!(name: names.first)
   northstar.update!(name: names.last)
   # Open means an accessible, listed offering topic that is neither closed nor archived.
-  linked_ids = DiscourseSvdex::CompanyDirectory.offering_scope(actor.guardian).joins(:tags).where(tags: { id: svdex.custom_fields["svdex_company_tag_id"] }).pluck(:id)
+  company_tag = Tag.find(svdex.custom_fields["svdex_company_tag_id"])
+  linked_ids = DiscourseSvdex::CompanyDirectory.offering_scope(actor.guardian).joins(:tags).where(tags: { id: company_tag.id }).distinct.pluck(:id)
   raise "Expected linked offering fixtures" if linked_ids.empty?
   Topic.where(id: linked_ids).update_all(closed: true)
-  hidden_post = PostCreator.create!(actor, title: "Unlisted financing #{SecureRandom.hex(4)}", raw: "Private layout verification content.", category: SiteSetting.svdex_listings_category_id, tags: ["svdex", "finance"], skip_validations: true, skip_jobs: true)
+  hidden_post = PostCreator.create!(Discourse.system_user, title: "Unlisted financing #{SecureRandom.hex(4)}",
+    raw: "Private layout verification content.", category: SiteSetting.svdex_public_offerings_category_id,
+    tags: %w[506c], skip_validations: true, skip_jobs: true)
+  hidden_post.topic.tags << company_tag
   hidden_post.topic.update!(visible: false)
   directory.get "/listings/company-directory.json", params: { kind: "all", period: "all", group: group.name }
   facts = directory.response.parsed_body.fetch("directory_items").find { |row| row["id"] == svdex.id }.fetch("user").fetch("svdex_company")

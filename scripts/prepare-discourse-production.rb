@@ -42,8 +42,9 @@ plugin = "deploy/discourse/plugins/discourse-svdex"
 _, error, style_status = Open3.capture3("node", "#{root}/scripts/build-styles.js", "--check")
 abort "Appearance build is stale: #{error}" unless style_status.success?
 source_dirs = [plugin, "frontend/discourse-sidebar", "frontend/discourse-interface", "frontend/discourse-appearance", "assets/brand", "deploy/discourse/aws", "deploy/discourse/site-pages"]
-sources = (source_dirs.flat_map { |path| Dir.glob("#{root}/#{path}/**/*").select { |entry| File.file?(entry) && !entry.include?("/__pycache__/") } } + %w[native-defaults.rb configure-presales.rb configure-products.rb configure-discoveries.rb configure-people.rb configure-production.rb configure-upgrade-production.rb configure-marketplace.rb retire-information-pages.rb apply-site-pages.rb import-public-catalog.rb verify-production.rb].map { |name| "#{root}/deploy/discourse/#{name}" }).sort
-sources << "#{root}/deploy/discourse/configure-staging.rb" if staging
+sources = (source_dirs.flat_map { |path| Dir.glob("#{root}/#{path}/**/*").select { |entry| File.file?(entry) && !entry.include?("/__pycache__/") } } + %w[native-defaults.rb configure-discoveries.rb configure-people.rb configure-production.rb configure-upgrade-production.rb configure-marketplace.rb configure-interest.rb retire-information-pages.rb apply-site-pages.rb import-public-catalog.rb verify-production.rb].map { |name| "#{root}/deploy/discourse/#{name}" }).sort
+staging_files = %w[configure-staging.rb staging-upgrade-data.rb]
+sources.concat(staging_files.map { |name| "#{root}/deploy/discourse/#{name}" }) if staging
 plugin_archive, status = Open3.capture2({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", "-", "-C", "#{root}/deploy/discourse/plugins", "discourse-svdex")
 abort "Could not package plugin" unless status.success?
 files = sources.to_h { |path| [path.delete_prefix("#{root}/"), Digest::SHA256.file(path).hexdigest] }
@@ -109,11 +110,11 @@ abort "Could not package interface" unless system({ "COPYFILE_DISABLE" => "1" },
 FileUtils.cp_r("#{root}/frontend/discourse-appearance", "#{output_path}/appearance")
 FileUtils.cp_r("#{root}/assets/brand", "#{output_path}/brand")
 FileUtils.cp_r("#{root}/deploy/discourse/site-pages", "#{output_path}/site-pages")
-%w[native-defaults.rb configure-presales.rb configure-products.rb configure-discoveries.rb configure-people.rb configure-production.rb configure-upgrade-production.rb configure-marketplace.rb retire-information-pages.rb apply-site-pages.rb import-public-catalog.rb verify-production.rb].each do |name|
+%w[native-defaults.rb configure-discoveries.rb configure-people.rb configure-production.rb configure-upgrade-production.rb configure-marketplace.rb configure-interest.rb retire-information-pages.rb apply-site-pages.rb import-public-catalog.rb verify-production.rb].each do |name|
   FileUtils.cp("#{root}/deploy/discourse/#{name}", "#{output_path}/#{name}")
 end
 if staging
-  FileUtils.cp("#{root}/deploy/discourse/configure-staging.rb", "#{output_path}/configure-staging.rb")
+  staging_files.each { |name| FileUtils.cp("#{root}/deploy/discourse/#{name}", "#{output_path}/#{name}") }
   File.write("#{output_path}/staging-plugin.b64", Base64.strict_encode64(plugin_archive), perm: 0o600)
 end
 FileUtils.mkdir_p("#{output_path}/aws")

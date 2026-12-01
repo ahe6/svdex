@@ -6,6 +6,7 @@ module DiscourseSvdex
     METADATA_TYPES = {
       "entity_type" => :string, "key_people" => :json, "related_entities" => :json,
       "strategy_focus" => :string, "manager_name" => :string, "manager_url" => :string,
+      "svdex_affiliated" => :boolean,
       "aum_usd" => :integer, "fund_size_usd" => :integer, "fund_size_basis" => :string,
       "fund_life" => :string, "vintage_year" => :integer, "fund_domicile" => :string,
       "facts_as_of" => :string, "source_url" => :string,
@@ -15,8 +16,10 @@ module DiscourseSvdex
       invalid = -> { raise Discourse::InvalidParameters.new(key) }
       return nil if value.nil? || value == ""
       case key
+      when "svdex_affiliated"
+        invalid.call unless value == true || value == false
       when "entity_type"
-        invalid.call unless %w[company spv].include?(value)
+        invalid.call unless %w[company spv fund_manager].include?(value)
       when "fund_size_basis"
         invalid.call unless %w[commitments raised target].include?(value)
       when "aum_usd", "fund_size_usd", "vintage_year"
@@ -86,7 +89,7 @@ module DiscourseSvdex
       values[:related_entities] = public_references(values[:related_entities], guardian, reference_users)
       is_fund = fund_ids ? fund_ids.include?(user.id) : user.groups.where(name: SiteSetting.svdex_funds_group_name).exists?
       values[:kind] = is_fund ? "funds" : "companies"
-      values[:entity_type] ||= "company"
+      values[:entity_type] ||= is_fund ? "fund" : "company"
       values
     end
   end

@@ -1,20 +1,14 @@
-import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import DModal from "discourse/ui-kit/d-modal";
-import DButton from "discourse/ui-kit/d-button";
-import ListingTagGroupFilters from "./svdex-tag-group-filters.gjs";
+import DealFilters from "./svdex-deal-filters.gjs";
+import DealFeedSort from "./svdex-deal-feed-sort.gjs";
 
-export default class ListingFiltersModal extends Component {
-  <template>
-    <DModal @title="Filters" @closeModal={{@closeModal}} class="svdex-listing-filters-modal">
-      <:body>
-        <ul class="svdex-mobile-filter-fields">
-          <ListingTagGroupFilters @panel={{true}} @outletArgs={{hash currentCategory=@model.category tag=@model.tag additionalTags=@model.additionalTags}} />
-        </ul>
-      </:body>
-      <:footer>
-        <DButton @translatedLabel="Done" @action={{@closeModal}} class="btn-primary" />
-      </:footer>
-    </DModal>
-  </template>
-}
+export default <template>
+  <DModal @title="Listing filters" @closeModal={{@closeModal}} class="svdex-deal-filters-modal">
+    <:body>
+      <div class="svdex-filter-groups">
+        <DealFeedSort @offerings={{true}} />
+        <DealFilters @context={{@model}} />
+      </div>
+    </:body>
+  </DModal>
+</template>;

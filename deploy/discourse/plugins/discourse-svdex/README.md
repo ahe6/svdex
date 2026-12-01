@@ -3,7 +3,7 @@
 This is the server-side part of SVDEX's native Discourse installation. Rendering
 lives in the Interface/Sidebar/Appearance themes under `frontend/`.
 
-Use [product scope](../../../../docs/product.md) for current UI behavior,
+Use [product and code map](../../../../docs/product.md) for UI entry points,
 [maintenance](../../../../docs/discourse-maintenance.md) for code boundaries and
 upstream checks, and [production operations](../../PRODUCTION.md) for deployment.
 
@@ -81,11 +81,8 @@ All paths below are under `/listings`, except the public navigation routes.
 | `company-details/:user_id` | Staff-only disclosure editing |
 | `interests/:organization_id` | Own indication and authorized aggregate/review data |
 | `interests/:organization_id/:side` | Validated indication update or self-withdrawal |
-| `offering-bids/:topic_id` | Own bid or authorized staff review; update/withdrawal |
-| `my-interest` | Paginated, owner-only interest/bid management |
-| `my-interest/:kind/:id` | Self-withdrawal without requiring source visibility |
 
-`/companies`, `/all-forums`, `/discussion-forums` and `/private-offerings` are
+`/companies`, `/all-forums`, `/updates` and `/private-offerings` are
 small native route integrations; their rendering stays in the theme. Public
 private-access discovery does not disclose private topic titles, tags, authors,
 terms or category records.

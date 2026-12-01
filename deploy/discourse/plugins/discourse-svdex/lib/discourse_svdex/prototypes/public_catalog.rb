@@ -5,8 +5,7 @@ module DiscourseSvdex
     module PublicCatalog
       extend self
       Invalid = CatalogDocument::Invalid
-      PRODUCT_KEY = "svdex_catalog_product_key"
-      PRODUCT_STATE = "svdex_public_catalog"
+      SECURITY_STATE = "svdex_public_catalog"
       def ready?
         defined?(CompanyProfileRecord) && CompanyProfileRecord.table_exists? && CompanyProfileRecord.column_names.include?("catalog_snapshot")
       end
@@ -24,7 +23,6 @@ module DiscourseSvdex
           bundle.fetch("entries").sort_by { |e| [e["kind"], e["document"]["id"]] }.each do |entry|
             kind, doc = entry.values_at("kind", "document")
             result = case kind
-            when "products" then product!(doc, actor, dry_run: !apply)
             when "securities" then security!(doc, actor, dry_run: !apply)
             else profile!(kind, doc, actor)
             end
@@ -61,7 +59,11 @@ module DiscourseSvdex
             end
           else
             facts.merge!("headquarters_country" => doc["location"], "company_tag_id" => tag&.id, "sector_tag_id" => sector&.id)
-            facts.each { |key, value| CompanyDirectory.validate!(key, value) unless %w[sector_tag_id company_tag_id].include?(key) }
+            managers = Array(facts["manager_companies"])
+            unless CompanyProfileRecord.where(kind: "companies", slug: managers).count == managers.length
+              raise Invalid, "A fund manager must match a company catalog ID"
+            end
+            facts.each { |key, value| CompanyDirectory.validate!(key, value) unless %w[sector_tag_id company_tag_id manager_companies].include?(key) }
           end
           { "name" => doc["name"], "summary" => doc["summary"], "facts" => facts }
         end
@@ -82,46 +84,6 @@ module DiscourseSvdex
       def profile_snapshot(record, keys)
         { "name" => record.name, "summary" => record.summary, "facts" => record.facts.slice(*keys) }
       end
-      def product_snapshot(topic)
-        { "name" => topic.title, "category_id" => topic.category_id, "raw" => topic.first_post.raw,
-          "tags" => topic.tags.pluck(:name).sort,
-          "fields" => topic.custom_fields.slice(*Presales::FIELDS.keys.map { |key| "svdex_presale_#{key}" }) }
-      end
-      def product!(doc, actor, dry_run: false)
-        tag = tag!(doc["tag"], "Products")
-        sector = tag!(doc["sector"], "Sectors")
-        company_id = CompanyCatalog.tag_id(doc.dig("facts", "company_tag"), "Companies", Guardian.new)
-        company_tag = Tag.find(company_id).name if company_id
-        category = Category.find(SiteSetting.svdex_products_category_id)
-        raise Invalid, "Products catalog only publishes to public product categories" if category.read_restricted?
-        row = TopicCustomField.find_by(name: PRODUCT_KEY, value: doc["id"])
-        topic = row&.topic
-        revision = CatalogDocument.revision(doc)
-        raw = [doc["summary"], doc["facts"]["description"]].join("\n\n")
-        %w[price includes delivery].each { |key| Presales.validate!(key, doc["facts"][key].to_s) }
-        stage = doc["facts"]["status"] == "presales" ? "concept" : "shipping"
-        values = { title: doc["name"], raw: raw, category_id: category.id, tags: [tag.name, company_tag, sector&.name, stage].compact.uniq }
-        if topic
-          topic.lock!
-          state = topic.custom_fields[PRODUCT_STATE]
-          raise Invalid, "Product content ownership is missing" unless state.is_a?(Hash)
-          raise Invalid, "Database edits conflict with reviewed product content" unless state["snapshot"] == product_snapshot(topic)
-          return false if state["revision"] == revision && topic.category_id == category.id
-          return true if dry_run
-          raise Invalid, "Native product revision failed" unless PostRevisor.new(topic.first_post).revise!(actor, values, skip_validations: true, bypass_bump: true)
-        else
-          return true if dry_run
-          topic = PostCreator.create!(actor, values.merge(category: category.id, skip_validations: true, skip_jobs: true)).topic
-        end
-        topic.custom_fields[PRODUCT_KEY] = doc["id"]
-        { "svdex_presale_summary" => doc["summary"], "svdex_presale_price" => doc["facts"]["price"], "svdex_presale_includes" => doc["facts"]["includes"], "svdex_presale_delivery" => doc["facts"]["delivery"] }.each { |key, value| topic.custom_fields[key] = value }
-        topic.save_custom_fields
-        topic.custom_fields[PRODUCT_STATE] = { "revision" => revision, "snapshot" => product_snapshot(topic) }
-        topic.save_custom_fields
-        StaffActionLogger.new(actor).log_custom("svdex_product_catalog_import", topic_id: topic.id, revision: revision)
-        true
-      end
-
       def security!(doc, actor, dry_run: false)
         category = SecuritiesDirectory.public_category
         raise Invalid, "The public offerings category is unavailable" unless category
@@ -149,7 +111,7 @@ module DiscourseSvdex
         raise Invalid, "Only visible public securities can be managed here" unless SecuritiesDirectory.eligible?(topic, category)
         current_key = topic.custom_fields[key]
         raise Invalid, "This security topic belongs to another directory file" if current_key && current_key != doc["id"]
-        state = topic.custom_fields[PRODUCT_STATE]
+        state = topic.custom_fields[SECURITY_STATE]
         if current_key
           raise Invalid, "Security content ownership is missing" unless state.is_a?(Hash)
           raise Invalid, "Database edits conflict with reviewed security content" unless state["snapshot"] == security_snapshot(topic, state["tags"])
@@ -167,7 +129,7 @@ module DiscourseSvdex
 
         topic.reload
         topic.custom_fields.merge!(fields, key => doc["id"])
-        topic.custom_fields[PRODUCT_STATE] = { "revision" => revision, "tags" => catalog_tags, "snapshot" => security_snapshot(topic, catalog_tags) }
+        topic.custom_fields[SECURITY_STATE] = { "revision" => revision, "tags" => catalog_tags, "snapshot" => security_snapshot(topic, catalog_tags) }
         topic.save_custom_fields
         StaffActionLogger.new(actor).log_custom("svdex_security_catalog_import", topic_id: topic.id, revision: revision)
         true

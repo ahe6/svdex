@@ -24,9 +24,13 @@ test("production refuses absent, failed, wrong-host and mismatched staging proof
 import runpy
 verify=runpy.run_path('scripts/verify-staging.py')['verify']
 tree='a'*40
-good=dict(hostname='staging.svdex.com',status='success',phase='complete',source_tree=tree)
+good=dict(hostname='staging.svdex.com',status='success',phase='complete',source_tree=tree,verification='upgrade',
+          source_commit='c'*40,baseline_source_commit='b'*40)
 verify(good,tree)
-for bad in [{},dict(good,status='failed'),dict(good,hostname='svdex.com'),dict(good,source_tree='b'*40)]:
+for bad in [{},dict(good,status='failed'),dict(good,hostname='svdex.com'),dict(good,source_tree='b'*40),
+            dict(good,verification='bootstrap'),dict(good,verification='reapply'),
+            dict(good,baseline_source_commit=None),dict(good,baseline_source_commit=good['source_commit']),
+            dict(good,source_commit=None)]:
     try: verify(bad,tree)
     except ValueError: pass
     else: raise RuntimeError('Unsafe production promotion accepted')

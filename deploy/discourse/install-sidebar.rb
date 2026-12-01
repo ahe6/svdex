@@ -29,7 +29,9 @@ SiteSetting.top_menu = SiteSetting.top_menu.split("|").reject { |item| item == "
 # Keep native category rows without topic previews in the combined directory.
 SiteSetting.desktop_category_page_style = "categories_only"
 SiteSetting.mobile_category_page_style = "categories_only"
-TranslationOverride.upsert!("en", "js.badges.title", "Achievements")
+if TranslationOverride.exists?(locale: "en", translation_key: "js.badges.title", value: "Achievements")
+  TranslationOverride.revert!("en", "js.badges.title")
+end
 
 # Restore a useful native Categories section for new visitors. Seed the local
 # owner's primary links once, preserving existing pins and later user edits.

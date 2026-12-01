@@ -16,18 +16,22 @@ log="/var/log/svdex-staging-$run.log"
 install -m 600 /dev/null "$log"
 status=failed
 phase=lock
+verification=bootstrap
+baseline=
 receipt() {
   code=$?
   trap - EXIT
-  python3 - "$sha" "$run" "$status" "$phase" "$work/receipt.json" <<'PY'
+  python3 - "$sha" "$run" "$status" "$phase" "$verification" "$baseline" "$work/receipt.json" <<'PY'
 import datetime,json,sys
-sha,run,status,phase,path=sys.argv[1:]
+sha,run,status,phase,verification,baseline,path=sys.argv[1:]
 with open(path,'w') as out:
     manifest_path=__import__('pathlib').Path(path).parent/'manifest.json'
     manifest=json.load(open(manifest_path)) if manifest_path.exists() else {}
-    json.dump(dict(source_commit=sha,source_tree=manifest.get('source_tree'),hostname='staging.svdex.com',run_id=run,status=status,phase=phase,finished_at=datetime.datetime.now(datetime.timezone.utc).isoformat()),out)
+    json.dump(dict(source_commit=sha,source_tree=manifest.get('source_tree'),hostname='staging.svdex.com',run_id=run,
+        status=status,phase=phase,verification=verification,baseline_source_commit=baseline or None,
+        finished_at=datetime.datetime.now(datetime.timezone.utc).isoformat()),out)
 PY
-  if [[ "$status" == success ]]; then
+  if [[ "$status" == success && "$verification" == upgrade ]]; then
     if ! aws s3 cp "$work/receipt.json" "s3://$bucket/deployments/verified.json" --sse AES256 --only-show-errors; then
       status=failed; phase=publish; code=1
       python3 - "$work/receipt.json" <<'PY'
@@ -57,6 +61,32 @@ if manifest['source_commit']!=sys.argv[2] or manifest['source_dirty']: raise Val
 PY
 tar -xzf "$work/release.tar.gz" -C "$work"
 shared=/var/discourse/shared/standalone/svdex-release
+expected_docker=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["docker_revision"])' "$work/manifest.json")
+test "$(git -C /var/discourse rev-parse HEAD)" = "$expected_docker"
+if [[ -f "$shared/manifest.json" ]]; then
+  phase=upgrade
+  verification=upgrade
+  baseline=$(python3 - "$shared/manifest.json" <<'PY_BASELINE'
+import json, re, sys
+manifest = json.load(open(sys.argv[1]))
+commit = manifest.get("source_commit", "")
+if manifest.get("hostname") != "staging.svdex.com" or not re.fullmatch(r"[0-9a-f]{40}", commit):
+    raise SystemExit("Could not identify the existing staging release")
+print(commit)
+PY_BASELINE
+  )
+  # Reinstalling the same candidate checks idempotence. It cannot substitute
+  # for an upgrade from the previous release or overwrite that receipt.
+  if [[ "$baseline" == "$sha" ]]; then
+    verification=reapply
+  fi
+  bash "$work/aws/upgrade-release.sh" --staging "$work" >>"$log" 2>&1
+  status=success
+  phase=complete
+  exit 0
+fi
+# Provision only a new isolated site. Existing databases take the path above.
+test ! -f /var/discourse/containers/app.yml
 mkdir -p "$shared"
 chmod 755 /var/discourse/shared /var/discourse/shared/standalone
 install -d -m 755 /var/discourse/shared/standalone/log/var-log
@@ -85,8 +115,6 @@ app={'templates':['templates/'+n+'.template.yml' for n in ['postgres','redis','w
 path=pathlib.Path('/var/discourse/containers/app.yml');path.write_text(json.dumps(app,indent=2)+'\n');path.chmod(0o600)
 PY
 cd /var/discourse
-expected_docker=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["docker_revision"])' "$work/manifest.json")
-test "$(git rev-parse HEAD)" = "$expected_docker"
 (umask 022; ./launcher rebuild app </dev/null) >>"$log" 2>&1
 find "$shared" -type d -exec chmod 755 {} +
 find "$shared" -type f ! -name app.yml -exec chmod 644 {} +
@@ -95,10 +123,9 @@ phase=ready
 # HTTPS health must succeed before a Rails runner tries its first connection.
 curl -fsS --retry 30 --retry-all-errors --retry-delay 5 --max-time 10 https://staging.svdex.com/srv/status >>"$log" 2>&1
 phase=configure
-aws ssm get-parameter --name /svdex/staging/admin-password --with-decryption --query Parameter.Value --output text > "$work/admin-password"
-cat "$work/admin-password" | docker exec -i -u discourse -e SVDEX_STAGING_SETUP=1 app bash -lc \
+aws ssm get-parameter --name /svdex/staging/admin-password --with-decryption --query Parameter.Value --output text |
+  docker exec -i -u discourse -e SVDEX_STAGING_SETUP=1 app bash -lc \
   'cd /var/www/discourse && bundle exec rails runner /shared/svdex-release/configure-staging.rb' >>"$log" 2>&1
-rm -f "$work/admin-password"
 phase=verify
 curl -fsS --retry 6 --retry-delay 10 --max-time 20 https://staging.svdex.com/srv/status >>"$log" 2>&1
 docker exec -u discourse app bash -lc 'cd /var/www/discourse && bundle exec rails runner '\''

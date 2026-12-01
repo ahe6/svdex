@@ -18,12 +18,12 @@ class HoldingTargetSelect extends ComboBox {
 function dateAfter(days) { return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); }
 export default class InterestVerificationAdmin extends Component {
   @tracked records = [];
+  @tracked detailReviews = [];
   @tracked values = { side: "buy", amount: "", checked_on: dateAfter(0), expires_on: dateAfter(90), evidence_reference: "", holding_details: "" };
   @tracked target;
   @tracked saving = false;
   @tracked loaded = false;
   @tracked failed = false;
-  @tracked documentsReady = false;
   get userId() { return this.args.outletArgs.model?.id; }
   get endpoint() { return `/listings/interest-verifications/users/${this.userId}.json`; }
   get sell() { return this.values.side === "sell"; }
@@ -33,7 +33,17 @@ export default class InterestVerificationAdmin extends Component {
   @action async load() {
     const endpoint = this.endpoint;
     this.loaded = false; this.failed = false;
-    try { const data = await ajax(endpoint); if (!this.isDestroying && endpoint === this.endpoint) { this.records = data.records; this.documentsReady = Object.values(data.document_upload_requirements || {}).length > 0 && Object.values(data.document_upload_requirements).every(Boolean); this.loaded = true; } }
+    try {
+      const [data, review] = await Promise.all([
+        ajax(endpoint),
+        ajax(`/securities-activity/reviews/${this.userId}.json`),
+      ]);
+      if (!this.isDestroying && endpoint === this.endpoint) {
+        this.records = data.records;
+        this.detailReviews = review.items;
+        this.loaded = true;
+      }
+    }
     catch { this.failed = true; }
   }
   @action changeSide(side) { this.values = { ...this.values, side }; this.target = null; }
@@ -45,7 +55,15 @@ export default class InterestVerificationAdmin extends Component {
     try {
       const data = await ajax(endpoint, { type: "POST", contentType: "application/json", data: JSON.stringify({ verification: { ...this.values,
         target_type: this.sell ? this.target?.target_type : null, target_id: this.sell ? this.target?.target_id : null } }) });
-      if (!this.isDestroying && endpoint === this.endpoint) { this.records = data.records; this.values = { ...this.values, amount: "", evidence_reference: "", holding_details: "" }; }
+      if (!this.isDestroying && endpoint === this.endpoint) { this.records = data.records; await this.load(); this.values = { ...this.values, amount: "", evidence_reference: "", holding_details: "" }; }
+    } catch (error) { popupAjaxError(error); }
+    finally { this.saving = false; }
+  }
+  @action async reviewDetail(row) {
+    this.saving = true;
+    try {
+      await ajax(`/securities-activity/reviews/${row.id}.json`, { type: "PUT", data: { approved: row.approved ? "0" : "1" } });
+      await this.load();
     } catch (error) { popupAjaxError(error); }
     finally { this.saving = false; }
   }
@@ -62,7 +80,6 @@ export default class InterestVerificationAdmin extends Component {
         <p>Capacity checks are private and separate from accreditation. Keep statement contents outside this form; record a private evidence reference.</p>
         {{#if this.failed}}<p class="alert alert-error">Could not load capacity reviews.</p><DButton @translatedLabel="Retry" @action={{this.load}} />{{/if}}
         {{#if this.loaded}}
-          {{#unless this.documentsReady}}<p>Document intake is closed until S3 Secure Uploads is configured and tested. You can still record evidence reviewed through another private channel.</p>{{/unless}}
           <form {{on "submit" this.save}}>
             <div class="display-row"><label class="field" for="capacity-side">Review</label><div class="value"><ComboBox @id="capacity-side" @content={{this.sides}} @value={{this.values.side}} @onChange={{this.changeSide}} /></div></div>
             {{#if this.sell}}
@@ -74,6 +91,20 @@ export default class InterestVerificationAdmin extends Component {
             {{/each}}
             <DButton @type="submit" @translatedLabel="Record verification" @disabled={{this.saving}} class="btn-primary" />
           </form>
+          {{#if this.detailReviews.length}}
+            <details><summary>Anonymous Securities details</summary>
+              <p>Approve only information that can be published. Check that the instrument and class are specific and contain no confidential details.</p>
+              {{#each this.detailReviews as |row|}}
+                <div class="display-row">
+                  <div class="field">{{row.name}} · {{row.side}}</div>
+                  <div class="value">
+                    {{row.security_class}} {{row.instrument_type}} · {{formatUsdCents row.amount_cents}}
+                    <DButton @translatedLabel={{if row.approved "Remove detail approval" "Approve public detail"}} @action={{fn this.reviewDetail row}} @disabled={{this.saving}} />
+                  </div>
+                </div>
+              {{/each}}
+            </details>
+          {{/if}}
           <details><summary>Review history</summary>
             {{#each this.rows as |row|}}<div class="display-row"><div class="field">{{if (eq row.side "buy") "Buying capacity" "Sell holding"}} · {{row.status}}</div><div class="value"><p>{{row.amount}}{{#if row.target}} · {{row.target.name}}{{/if}}</p><p>{{row.checked_on}}–{{row.expires_on}} · {{row.reviewer}}</p><p>{{row.evidence_reference}}</p>{{#if row.holding_details}}<p>{{row.holding_details}}</p>{{/if}}{{#if row.canRevoke}}<DButton @translatedLabel="Revoke" @action={{fn this.revoke row}} @disabled={{this.saving}} />{{/if}}</div></div>{{/each}}
           </details>

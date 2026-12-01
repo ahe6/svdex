@@ -1,8 +1,249 @@
 // Keep native navigation while hiding unused sidebar sections and Boards.
-:is(.sidebar-wrapper, .sidebar-hamburger-dropdown) {
+body:not(.svdex-updates-page) :is(.sidebar-wrapper, .sidebar-hamburger-dropdown) {
   [data-section-name="categories"],
   [data-section-name="tags"],
   [data-section-name="chat-channels"],
   [data-section-name="chat-starred-channels"],
   [data-list-item-name="boards"] { display: none; }
+}
+
+.svdex-primary-navigation {
+  display: none;
+}
+
+// Align the SVDEX wordmark and settings icon with the native header.
+.d-header-icons .svdex-settings-header-icon .d-icon {
+  font-size: var(--font-up-3);
+  inline-size: 1em;
+}
+
+.mobile-view .d-header-icons .svdex-settings-header-icon .d-icon {
+  font-size: var(--font-up-2);
+}
+
+.d-header .title:not(.title--minimized) {
+  --d-logo-height: 30px;
+  #site-logo { display: block; }
+}
+
+@media (width < 48rem) {
+  .d-header .title:not(.title--minimized) { --d-logo-height: 27px; }
+}
+
+$sidebar-primary-links:
+  '[data-list-item-name="svdex-offerings"]',
+  '[data-list-item-name="svdex-events"]',
+  '[data-list-item-name="svdex-news"]',
+  '[data-list-item-name="svdex-companies"]',
+  '[data-list-item-name="svdex-funds"]',
+  '[data-list-item-name="svdex-programs"]',
+  '[data-list-item-name="svdex-messages"]',
+  '[data-list-item-name="svdex-people"]';
+
+$sidebar-feed-links:
+  '[data-list-item-name="svdex-replies"]',
+  '[data-list-item-name="svdex-read"]',
+  '[data-list-item-name="svdex-likes"]',
+  '[data-list-item-name="svdex-bookmarks"]',
+  '[data-list-item-name="svdex-notifications"]';
+
+$sidebar-personal-links:
+  '[data-list-item-name="svdex-profile"]',
+  '[data-list-item-name="my-posts"]',
+  $sidebar-feed-links,
+  '[data-list-item-name="svdex-settings"]',
+  '[data-list-item-name="invite"]';
+
+$personal-sidebar-pages: "html:not(.anon) body:is(.has-full-page-chat, :has(#main-outlet .user-main))";
+
+body:is(.svdex-updates-page, #{$personal-sidebar-pages}) #d-sidebar {
+  > .sidebar-sections { flex: none; }
+  > :is(.sidebar-footer-wrapper, .sidebar__panel-switch-button),
+  > .sidebar-sections > :not(.sidebar-custom-sections),
+  > .sidebar-sections > .sidebar-custom-sections > :not([data-section-name="community"]) { display: none; }
+}
+
+body:is(#{$personal-sidebar-pages}) #d-sidebar [data-section-name="community"] {
+  border-block-end: 0;
+
+  .sidebar-section-content > :not(#{$sidebar-primary-links}, #{$sidebar-personal-links}) { display: none; }
+}
+
+body:has(#main-outlet .user-main) :is(#d-sidebar, .sidebar-hamburger-dropdown)
+  [data-section-name="community"] .sidebar-section-content > :not(#{$sidebar-primary-links}, #{$sidebar-feed-links}),
+.svdex-updates-page .sidebar-hamburger-dropdown
+  [data-section-name="community"] .sidebar-section-content > :not(#{$sidebar-primary-links}, #{$sidebar-feed-links}) {
+  display: none;
+}
+
+.svdex-updates-page #d-sidebar [data-section-name="community"] {
+  border-block-end: 0;
+  padding-block-end: 0;
+
+  .sidebar-section-content > :not(#{$sidebar-primary-links}, #{$sidebar-feed-links}) { display: none; }
+}
+
+body:is(.svdex-updates-page, :has(#main-outlet .user-main)) #d-sidebar {
+  > .sidebar-sections:has(:is(#{$sidebar-feed-links})) {
+    padding-block-start: var(--main-outlet-padding-top);
+    padding-block-end: 0;
+  }
+}
+
+#d-sidebar:has(.svdex-issuer-sidebar)
+  [data-section-name="community"] .sidebar-section-content > :not(#{$sidebar-primary-links}) {
+  display: none;
+}
+
+// The other pages use page controls and primary navigation.
+body:not(.svdex-updates-page, #{$personal-sidebar-pages}, .admin-interface) #d-sidebar {
+  > :is(.sidebar-footer-wrapper, .sidebar__panel-switch-button),
+  > .sidebar-sections > :not(.sidebar-custom-sections),
+  > .sidebar-sections > .sidebar-custom-sections > :not([data-section-name="community"]),
+  [data-section-name="community"] .sidebar-section-content > :not(#{$sidebar-primary-links}) {
+    display: none;
+  }
+}
+
+.mobile-view body:not(.admin-interface) .sidebar-hamburger-dropdown {
+  > .sidebar-sections { flex: none; }
+
+  > :is(.sidebar-footer-wrapper, .sidebar__panel-switch-button),
+  > .sidebar-sections > :not(.sidebar-custom-sections),
+  > .sidebar-sections > .sidebar-custom-sections > :not([data-section-name="community"]),
+  [data-section-name="community"] .sidebar-section-content > :not(#{$sidebar-primary-links}, #{$sidebar-personal-links}) {
+    display: none;
+  }
+
+  [data-list-item-name="svdex-profile"] {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-1);
+    border-block-start: 1px solid var(--primary-low);
+  }
+}
+
+.mobile-view .d-header:has(.svdex-conversation-back) {
+  .home-logo-wrapper-outlet { display: flex; align-items: center; min-inline-size: 0; }
+  .c-header .back-to-forum { display: none; }
+
+  .svdex-conversation-back {
+    order: -1;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: var(--space-2);
+    min-block-size: var(--d-control-height, 2.375rem);
+    padding-inline: var(--space-1) var(--space-2);
+    color: var(--header_primary);
+    white-space: nowrap;
+
+    .d-icon { color: inherit; }
+  }
+}
+
+.mobile-view .has-full-page-chat .d-header:has(.title) {
+  .home-logo-wrapper-outlet {
+    flex: 1 1 auto;
+    inline-size: auto;
+    min-inline-size: 0;
+
+  }
+
+  .d-header-icons :is(.search-dropdown, .hamburger-dropdown) { display: list-item; }
+}
+
+$header-navigation-min-width: 66rem;
+$header-navigation-larger-min-width: 72rem;
+$header-navigation-largest-min-width: 78rem;
+
+@media (width >= $header-navigation-min-width) {
+  // Sign-in and account setup use Discourse's centered logo.
+  body:not(.login-page, .signup-page, .invite-page, .password-reset-page, .activate-account-page)
+    .d-header .home-logo-wrapper-outlet:has(.svdex-primary-navigation) {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    height: 100%;
+    gap: var(--space-4);
+    padding-inline-end: var(--space-4);
+    overflow: visible;
+
+    .svdex-primary-navigation {
+      display: var(--svdex-header-navigation-display, flex);
+      align-items: center;
+      align-self: stretch;
+      flex: none;
+      margin-inline: auto;
+      font-size: var(--font-0);
+    }
+
+    .svdex-primary-nav-list {
+      display: flex;
+      gap: var(--space-1);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+
+      > li {
+        display: flex;
+        margin: 0;
+
+        > a {
+          display: flex;
+          align-items: center;
+          min-block-size: 2.5rem;
+          padding: 0 var(--space-3);
+          border-radius: var(--d-border-radius);
+          color: var(--header_primary);
+          font-weight: 500;
+          text-decoration: none;
+          white-space: nowrap;
+
+          &:hover { background: var(--d-hover); }
+          &.active { background: var(--primary-low); font-weight: 600; }
+          &:focus-visible { outline: 2px solid var(--tertiary); outline-offset: 2px; }
+        }
+      }
+    }
+  }
+}
+
+// The sidebar and mobile menu can carry longer labels at larger text sizes.
+@media (width < $header-navigation-larger-min-width) {
+  .text-size-larger .d-header { --svdex-header-navigation-display: none; }
+}
+
+@media (width < $header-navigation-largest-min-width) {
+  .text-size-largest .d-header { --svdex-header-navigation-display: none; }
+}
+
+// Primary sidebar links take over whenever the header navigation is unavailable,
+// including when a topic title docks.
+@mixin hide-sidebar-primary-navigation {
+  body:not(.admin-interface, .login-page, .signup-page, .invite-page, .password-reset-page, .activate-account-page) {
+    #d-sidebar :is(#{$sidebar-primary-links}):not([data-list-item-name="svdex-messages"]) { display: none; }
+    &:has(.d-header .chat-header-icon) #d-sidebar [data-list-item-name="svdex-messages"] { display: none; }
+  }
+  body:not(.svdex-updates-page, .admin-interface, .login-page, .signup-page, .invite-page, .password-reset-page, .activate-account-page, #{$personal-sidebar-pages}) {
+    #d-sidebar > .sidebar-sections { display: none; }
+  }
+  .svdex-updates-page #d-sidebar > .sidebar-sections:not(:has(:is(#{$sidebar-feed-links}))),
+  body:has(#d-sidebar .svdex-issuer-sidebar) #d-sidebar > .sidebar-sections {
+    display: none;
+  }
+}
+
+@media (width >= $header-navigation-min-width) {
+  html:not(.text-size-larger, .text-size-largest):has(.d-header .svdex-primary-navigation) {
+    @include hide-sidebar-primary-navigation;
+  }
+}
+
+@media (width >= $header-navigation-larger-min-width) {
+  .text-size-larger:has(.d-header .svdex-primary-navigation) { @include hide-sidebar-primary-navigation; }
+}
+
+@media (width >= $header-navigation-largest-min-width) {
+  .text-size-largest:has(.d-header .svdex-primary-navigation) { @include hide-sidebar-primary-navigation; }
 }

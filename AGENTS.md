@@ -10,6 +10,10 @@ behavior. This visual preference does not authorize deploying the local work.
 
 # Development workflow
 
+For current behavior, inspect the relevant code and reproduce it in the target
+environment. The backlog tracks planned work. Dated reviews under `docs/history/`
+record past observations and decisions.
+
 Develop and review SVDEX changes locally by default. Batch production releases
 periodically rather than deploying every UI tweak. Local fixture accounts and
 invented financial figures must never be imported into production automatically.

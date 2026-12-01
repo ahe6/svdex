@@ -9,11 +9,12 @@ export default class DiscoveriesSummary extends Component {
   get history() { return this.user?.svdex_discoveries; }
   get viewAllLabel() { return `View all ${this.history.count} ${this.history.count === 1 ? "discovery" : "discoveries"}`; }
   get historyUrl() { return `/u/${encodeURIComponent(this.user.username)}/activity/discoveries`; }
+  get showCredit() { return this.credit && (!this.args.attributionOnly || this.credited); }
   get credited() { return this.credit?.contributor; }
   get contributorUrl() { return this.credited && `/u/${encodeURIComponent(this.credited.username)}/summary`; }
   get importLabel() { return this.credit?.provenance === "imported" ? "Imported by SVDEX" : "Added by SVDEX"; }
   <template>
-    {{#if this.credit}}
+    {{#if this.showCredit}}
       <p class="svdex-discovery-attribution">
         {{#if this.credited}}
           {{#if (eq this.credit.provenance "self_listed")}}Self-listed by{{else}}Discovered by{{/if}}
@@ -22,7 +23,7 @@ export default class DiscoveriesSummary extends Component {
         {{#if this.credit.listed_at}} · <time datetime={{this.credit.listed_at}}>{{shortDate this.credit.listed_at}}</time>{{/if}}
       </p>
     {{/if}}
-    {{#if this.history.count}}
+    {{#if (and this.history.count (not @attributionOnly))}}
       <section class="top-section svdex-discoveries-summary" aria-label="Discoveries">
         <h3 class="stats-title">Discoveries <span class="svdex-discovery-count">{{this.history.count}}</span></h3>
         <ul class="svdex-discovery-preview">

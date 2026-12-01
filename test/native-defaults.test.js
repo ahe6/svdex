@@ -7,7 +7,7 @@ test("shared native defaults never write permissions, signup, intake or credenti
     module SiteSetting
       @writes = {}
       def self.method_missing(name, *args)
-        allowed = %w[nested_replies_enabled= nested_replies_default= discourse_events_enabled= discourse_post_event_enabled= enable_improved_event_reminders= sidebar_show_upcoming_events=]
+        allowed = %w[nested_replies_enabled= nested_replies_default= discourse_events_enabled= discourse_post_event_enabled= calendar_upcoming_events_default_view= enable_improved_event_reminders= sidebar_show_upcoming_events=]
         raise "Unexpected security-sensitive default: #{name}" unless allowed.include?(name.to_s)
         @writes[name] = args.first
       end
@@ -27,4 +27,5 @@ test("shared native defaults never write permissions, signup, intake or credenti
   const values = JSON.parse(result.stdout);
   assert.equal(values["nested_replies_default="], true);
   assert.equal(values["sidebar_show_upcoming_events="], false);
+  assert.equal(values["calendar_upcoming_events_default_view="], "week");
 });

@@ -18,9 +18,7 @@ def capacity_session(user = nil, password = nil)
   raise "Login failed" unless app.response.status == 200
   [app, headers]
 end
-before = [SiteSetting.svdex_interest_enabled, SiteSetting.svdex_interest_public_totals, SiteSetting.svdex_interest_staff_preview, SiteSetting.svdex_private_access_contact]
-verification_model = DiscourseSvdex::InterestVerification
-original_upload_requirements = verification_model.method(:document_upload_requirements)
+before = [SiteSetting.svdex_interest_enabled, SiteSetting.svdex_interest_public_totals, SiteSetting.svdex_interest_staff_preview]
 begin
   SiteSetting.svdex_interest_enabled = SiteSetting.svdex_interest_public_totals = true
   SiteSetting.svdex_interest_staff_preview = false
@@ -30,10 +28,9 @@ begin
     member = User.create!(username: "vmember_#{SecureRandom.hex(4)}", email: "#{SecureRandom.hex(8)}@example.invalid", password: password, active: true, approved: true, trust_level: 0)
     other = User.create!(username: "vother_#{SecureRandom.hex(4)}", email: "#{SecureRandom.hex(8)}@example.invalid", password: password, active: true, approved: true)
     [staff, member, other].each { |u| u.email_tokens.update_all(confirmed: true) }
-    SiteSetting.svdex_private_access_contact = staff.username
     guest, = capacity_session
     account, headers = capacity_session(member, password)
-    outsider, other_headers = capacity_session(other, password)
+    outsider, = capacity_session(other, password)
     admin, staff_headers = capacity_session(staff, password)
     org = User.find_by!(username: "svdex-company")
     fund = User.find_by!(username: "svdex-fund-i")
@@ -48,31 +45,16 @@ begin
     capacity_assert!(account.response.status == 403, "members cannot verify their own funds")
     path = "/listings/interests/#{org.id}"
     body = { interest: { amount: "200000.01", currency: "USD", market: "either", confirmation: "nonbinding-public-v1" } }
+    historical = { user: member, side: "buy", market: "either", amount_cents: 5_000_000, currency: "USD", expires_at: 30.days.from_now }
+    DiscourseSvdex::InterestIndication.create!(historical.merge(organization: org))
     account.put "#{path}/buy.json", params: body, headers: headers
     row = DiscourseSvdex::InterestIndication.find_by!(user: member, organization: org, side: "buy")
     capacity_assert!(account.response.status == 200 && row.amount_cents == 20_000_001 && account.response.parsed_body.dig("interest", "verification", "state") == "unverified", "unverified interest saves privately with exact cents")
     totals = ->(target = org) { DiscourseSvdex::InterestIndication.totals([target.id], Guardian.new)[target.id] || {} }
     capacity_assert!(totals.call.empty?, "consent alone never publishes unverified amounts")
     request_path = "/listings/interest-verifications/requests/#{row.id}.json"
-    outsider.post request_path, headers: other_headers
-    capacity_assert!(outsider.response.status == 404, "another member cannot request review of someone else's indication")
-    # Policy test only: no real object store is configured or claimed as tested.
-    # Never enable S3 or invite real financial uploads in the local fixture setup.
-    ready_requirements = { enabled: true, s3: true, secure: true, private_email: true, pdf: true, draft_privacy: true }
-    ready_requirements.each_key do |missing|
-      RateLimiter.new(member, "svdex-capacity-request", 5, 1.day).clear!
-      verification_model.define_singleton_method(:document_upload_requirements) { ready_requirements.merge(missing => false) }
-      account.post request_path, headers: headers
-      capacity_assert!(account.response.status == 400 && !Topic.exists?(title: "Interest verification: #{org.name}", user_id: member.id), "document intake stays closed without #{missing}")
-    end
-    # These denied attempts exercise policy, not per-account request throttling.
-    RateLimiter.new(member, "svdex-capacity-request", 5, 1.day).clear!
-    verification_model.define_singleton_method(:document_upload_requirements) { ready_requirements }
     account.post request_path, headers: headers
-    capacity_assert!(account.response.status == 200, "a new member can request staff verification through native private intake")
-    request_topic = Topic.find_by!(title: "Interest verification: #{org.name}", user_id: member.id)
-    capacity_assert!(request_topic.archetype == Archetype.private_message && request_topic.topic_allowed_users.pluck(:user_id).sort == [member.id, staff.id].sort, "verification requests are private to the submitter and staff reviewer")
-    capacity_assert!(request_topic.first_post.raw.include?("attachment button") && request_topic.first_post.raw.include?("bank or brokerage statement") && request_topic.first_post.raw.include?("Redact account numbers"), "native buying-capacity conversation explains attachments and redaction")
+    capacity_assert!(account.response.status == 404 && !Topic.exists?(title: "Interest verification: #{org.name}", user_id: member.id), "members cannot open new verification requests")
     admin.post endpoint, params: { verification: review }, headers: staff_headers
     capacity_assert!(admin.response.status == 200, "staff can record an exact private buying-capacity amount")
     first_review = DiscourseSvdex::InterestVerification.where(user: member, side: "buy", superseded_at: nil).first!
@@ -81,6 +63,7 @@ begin
     body[:interest][:amount] = "200000.00"
     account.put "#{path}/buy.json", params: body, headers: headers
     capacity_assert!(totals.call["buy"] == 20_000_000, "a covered consented indication contributes to public totals")
+    DiscourseSvdex::InterestIndication.create!(historical.merge(organization: fund))
     account.put "/listings/interests/#{fund.id}/buy.json", params: body, headers: headers
     capacity_assert!(totals.call(fund)["buy"] == 20_000_000 && totals.call["buy"] == 20_000_000, "the same buying capacity can support alternative company/fund interests without being treated as reserved cash")
     guest.get "/listings/company-profile/#{org.username}.json"
@@ -93,11 +76,9 @@ begin
       capacity_assert!(admin.response.status == 400 && first_review.reload.superseded_at.nil?, "invalid reviews cannot replace a valid current capacity")
     end
     seller = review.merge(side: "sell", amount: "50000.00", target_type: "account", target_id: fund.id, holding_details: "Fund interest and authority reviewed privately")
+    historical_sell = historical.merge(side: "sell", market: "secondary")
+    DiscourseSvdex::InterestIndication.create!(historical_sell.merge(organization: org))
     account.put "#{path}/sell.json", params: { interest: body[:interest].merge(amount: "50000.00", market: "secondary") }, headers: headers
-    sell_row = DiscourseSvdex::InterestIndication.find_by!(user: member, organization: org, side: "sell")
-    account.post "/listings/interest-verifications/requests/#{sell_row.id}.json", headers: headers
-    sell_request = Topic.where(title: "Interest verification: #{org.name}", user_id: member.id).order(id: :desc).first!
-    capacity_assert!(account.response.status == 200 && sell_request.first_post.raw.include?("ownership statement") && sell_request.first_post.raw.include?("authority to sell"), "seller verification requests ask for holding and authority evidence")
     capacity_assert!(totals.call["sell"].nil?, "buying capacity never verifies a sell holding")
     admin.post endpoint, params: { verification: seller }, headers: staff_headers
     capacity_assert!(admin.response.status == 200 && totals.call["sell"].nil?, "sell verification for one fund cannot substantiate another company's holding")
@@ -107,6 +88,7 @@ begin
     profile = DiscourseSvdex::Prototypes::CompanyProfileRecord.find_by(id: org.id) || DiscourseSvdex::Prototypes::CompanyProfileRecord.create!(id: org.id, slug: "capacity-#{SecureRandom.hex(4)}", name: "Harbor Instruments", summary: "Optical research infrastructure.")
     profile.update!(listed: true)
     DiscourseSvdex::InterestIndication.where(company_profile_id: profile.id).delete_all
+    DiscourseSvdex::InterestIndication.create!(historical_sell.merge(company_profile_id: profile.id))
     account.put "/company-profile-interests/#{profile.id}/sell.json", params: { interest: body[:interest].merge(amount: "50000.00", market: "secondary") }, headers: headers
     profile_totals = -> { DiscourseSvdex::Prototypes::CompanyRelationships.totals([profile.id], Guardian.new)[profile.id] || {} }
     capacity_assert!(profile_totals.call["sell"].nil?, "identical numeric account and company IDs cannot share a sell verification")
@@ -131,7 +113,6 @@ begin
     raise ActiveRecord::Rollback
   end
 ensure
-  verification_model.define_singleton_method(:document_upload_requirements, original_upload_requirements)
-  SiteSetting.svdex_interest_enabled, SiteSetting.svdex_interest_public_totals, SiteSetting.svdex_interest_staff_preview, SiteSetting.svdex_private_access_contact = before
+  SiteSetting.svdex_interest_enabled, SiteSetting.svdex_interest_public_totals, SiteSetting.svdex_interest_staff_preview = before
 end
-puts "Interest verification checks complete; financial reviews and request messages rolled back."
+puts "Interest verification checks complete; financial reviews rolled back."

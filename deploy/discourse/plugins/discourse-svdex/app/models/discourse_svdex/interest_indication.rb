@@ -11,8 +11,25 @@ module DiscourseSvdex
     validates :currency, inclusion: { in: ["USD"] }
     validates :amount_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: FinancialSubmissions::MAX_AMOUNT_CENTS }
     validates :expires_at, presence: true
-    validates :user_id, uniqueness: { scope: [:organization_id, :side] }, if: -> { organization_id.present? }
+    scope :issuer_level, -> { where(listing_scoped: false) }
+    scope :current, -> { where(withdrawn_at: nil).where("expires_at > ?", Time.current) }
+    validates :user_id, uniqueness: { scope: [:organization_id, :side], conditions: -> { issuer_level } },
+      if: -> { !listing_scoped? && organization_id.present? }
+    validates :user_id, uniqueness: { scope: [:topic_id, :side], conditions: -> { where(listing_scoped: true) } },
+      if: -> { listing_scoped? && topic_id.present? }
     validate { errors.add(:market, "must be secondary for a sale") if side == "sell" && market != "secondary" }
+    before_save :record_market_activity
+
+    def record_market_activity
+      now = Time.current
+      revived = (withdrawn_at.nil? && withdrawn_at_in_database.present?) ||
+        (expires_at > now && expires_at_in_database && expires_at_in_database <= now)
+      newly_consented = aggregate_consent_at && aggregate_consent_at_in_database.nil?
+      # The public activity clock advances with changes to the aggregate, not
+      # edits to undisclosed terms or staff review timestamps.
+      self.market_activity_at = now if new_record? || will_save_change_to_amount_cents? || revived || newly_consented
+    end
+    private :record_market_activity
 
     def self.preview?(guardian)
       SiteSetting.svdex_interest_enabled && SiteSetting.svdex_interest_staff_preview && guardian.is_staff?
@@ -41,7 +58,7 @@ module DiscourseSvdex
 
     def self.totals(organization_ids, guardian)
       return {} unless totals_visible?(guardian)
-      aggregate_scope(guardian).where(organization_id: organization_ids).group(:organization_id, :side)
+      aggregate_scope(guardian).issuer_level.where(organization_id: organization_ids).group(:organization_id, :side)
         .pluck(:organization_id, :side, Arel.sql("COALESCE(SUM(CASE WHEN withdrawn_at IS NULL AND expires_at > CURRENT_TIMESTAMP THEN amount_cents ELSE 0 END), 0)"))
         .each_with_object({}) { |(id, side, cents), result| (result[id] ||= {})[side] = cents.to_i }
     end
@@ -57,7 +74,7 @@ module DiscourseSvdex
 
     def self.aggregate_amounts(side, guardian)
       raise Discourse::InvalidAccess unless totals_visible?(guardian)
-      aggregate_scope(guardian).where(side: side).group(:organization_id)
+      aggregate_scope(guardian).issuer_level.where(side: side).group(:organization_id)
         .select(:organization_id, "SUM(CASE WHEN withdrawn_at IS NULL AND expires_at > CURRENT_TIMESTAMP THEN amount_cents ELSE 0 END) AS total")
     end
 

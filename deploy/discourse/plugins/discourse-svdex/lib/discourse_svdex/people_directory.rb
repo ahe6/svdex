@@ -20,6 +20,7 @@ module DiscourseSvdex
     LEGACY_NET_WORTH_AMOUNT = /\A(?<currency>\$|USD\s+)?(?<number>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?<fraction>\d+))?\s*(?<unit>[kmbt])?\z/i
     FIELDS = {
       "background" => ["Background", "Short factual background with named organizations or institutions: previous experience, education or current studies. Leave blank when unknown; do not force a former role."],
+      "past_affiliations" => ["Past affiliations", "Enter one previous organization or institution per line."],
       "role" => ["Role", "Main professional role or title."],
       "focus" => ["Focus", "Sectors or areas of professional focus."],
       "net_worth" => ["All-Time Money", "Use a sourced USD amount or band, such as $1,250,000 or $1M+."],
@@ -59,7 +60,7 @@ module DiscourseSvdex
     def self.configure_fields!
       FIELDS.each_with_index do |(key, (label, description)), index|
         field = UserField.find_or_initialize_by(external_type: FIELD_TYPE, external_name: key)
-        field.assign_attributes(name: label, description: description, field_type: "text", requirement: "optional",
+        field.assign_attributes(name: label, description: description, field_type: key == "past_affiliations" ? "textarea" : "text", requirement: "optional",
           editable: false, show_on_signup: false, show_on_profile: !DIRECTORY_ONLY_FIELDS.include?(key), show_on_user_card: false,
           searchable: false, position: 100 + index)
         field.save!
@@ -120,7 +121,48 @@ module DiscourseSvdex
       nil
     end
 
-    FILTER_KEYS = %w[svdex_organization svdex_location].freeze
+    AGE_RANGES = {
+      "under_30" => [nil, 30], "30_39" => [30, 40], "40_49" => [40, 50],
+      "50_59" => [50, 60], "60_plus" => [60, nil], "undisclosed" => nil,
+    }.freeze
+    RANGE_FIELDS = { "svdex_age_range" => :age, "svdex_money_range" => :net_worth }.freeze
+    FILTER_KEYS = (%w[svdex_organization svdex_role svdex_location] + RANGE_FIELDS.keys).freeze
+
+    def self.ranges_for(field)
+      field == :age ? AGE_RANGES : CompanyDirectory::RANGES
+    end
+    private_class_method :ranges_for
+
+    def self.range_filters(filters)
+      filters.slice(*RANGE_FIELDS.keys)
+    end
+
+    def self.matches_ranges?(filters)
+      filters.all? do |key, bracket|
+        field = RANGE_FIELDS.fetch(key)
+        score = yield(field)&.fetch(:sort_value)
+        next score.nil? if bracket == "undisclosed"
+        next false if score.nil?
+
+        lower, upper = ranges_for(field).fetch(bracket)
+        score = Rational(score, 100) if field == :net_worth
+        (lower.nil? || score >= lower) && (upper.nil? || score < upper)
+      end
+    end
+
+    def self.filter_range_ids(ids, filters)
+      ranges = range_filters(filters)
+      return ids if ranges.empty?
+
+      facts_by_user(ids).filter_map do |id, values|
+        id if matches_ranges?(ranges) { |field| disclosure(values, field) }
+      end
+    end
+
+    def self.disclosure(values, field)
+      field == :age ? estimated_age(values) : estimate(values)
+    end
+    private_class_method :disclosure
 
     def self.validate_filters!(params)
       filters = params.stringify_keys.reject { |_key, value| value.blank? }
@@ -129,6 +171,12 @@ module DiscourseSvdex
       end
       if filters["svdex_location"] && (!filters["svdex_location"].is_a?(String) || filters["svdex_location"].length > 120 || filters["svdex_location"].match?(/[[:cntrl:]]/))
         raise Discourse::InvalidParameters.new(:svdex_location)
+      end
+      if filters["svdex_role"] && (!filters["svdex_role"].is_a?(String) || filters["svdex_role"].length > 1000 || filters["svdex_role"].match?(/[[:cntrl:]]/))
+        raise Discourse::InvalidParameters.new(:svdex_role)
+      end
+      range_filters(filters).each do |key, bracket|
+        raise Discourse::InvalidParameters.new(key) unless ranges_for(RANGE_FIELDS.fetch(key)).key?(bracket)
       end
       filters
     end
@@ -159,6 +207,13 @@ module DiscourseSvdex
       if filters["svdex_location"]
         items = items.joins(user: :user_profile).where(user_profiles: { location: filters["svdex_location"] })
       end
+      if filters["svdex_role"]
+        ids = items.distinct.pluck(:user_id)
+        references = organization_references(ids, guardian)
+        facts = facts_by_user(ids)
+        matching = ids.select { |id| current_roles(references.fetch(id, []), facts.dig(id, "role")).include?(filters["svdex_role"]) }
+        items = items.where(user_id: matching)
+      end
       items
     end
 
@@ -166,20 +221,44 @@ module DiscourseSvdex
     # filtered results, so applying one selection does not remove other choices.
     def self.filter_options(guardian)
       group = Group.find_by(name: SiteSetting.svdex_people_group_name)
-      return { organizations: [], locations: [] } unless group && guardian.can_see_group_and_members?(group)
+      return { organizations: [], roles: [], locations: [] } unless group && guardian.can_see_group_and_members?(group)
       organization_ids = GroupUser.where(group_id: Group.where(name: [SiteSetting.svdex_companies_group_name, SiteSetting.svdex_funds_group_name]).select(:id)).select(:user_id)
       candidates = group.users.where(id: DirectoryItem.where(period_type: DirectoryItem.period_types[:all]).select(:user_id))
         .where("NULLIF(BTRIM(users.name), '') IS NOT NULL").where.not(id: User.where(id: organization_ids, admin: false, moderator: false).select(:id))
         .includes(:user_option, :user_stat, :user_profile)
       people = candidates.select { |person| guardian.can_see_profile?(person) }
-      ids = people.map(&:id).to_set
-      visible = visible_organizations(guardian)
-      fields_by_id = User.custom_fields_for_ids(visible.map(&:id), [CompanyDirectory::FIELDS.fetch("key_people")])
-      organizations = visible.filter_map do |organization|
-        next unless person_ids(organization, fields: fields_by_id.fetch(organization.id, {})).any? { |id| ids.include?(id) }
-        { id: organization.id, name: organization.name.presence || organization.username }
-      end.sort_by { |organization| organization[:name].downcase }
-      { organizations: organizations, locations: people.filter_map { |person| person.user_profile.location.presence }.uniq.sort }
+      ids = people.map(&:id)
+      references = organization_references(ids, guardian)
+      facts = facts_by_user(ids)
+      organizations = references.values.flatten.uniq { |entry| entry[:id] }.sort_by { |entry| entry[:name].downcase }
+      roles = ids.flat_map { |id| current_roles(references.fetch(id, []), facts.dig(id, "role")) }
+      { organizations: organizations.map { |entry| entry.slice(:id, :name) }, roles: role_options(roles),
+        locations: people.filter_map { |person| person.user_profile.location.presence }.uniq.sort }
+    end
+
+    def self.role_options(roles)
+      roles.uniq.sort_by(&:downcase).map { |role| { id: role, name: role } }
+    end
+
+    def self.current_roles(organizations, fallback)
+      roles = organizations.filter_map { |entry| entry[:role].presence }
+      roles.presence || [fallback.presence].compact
+    end
+
+    def self.past_affiliations(value)
+      return [] unless value.is_a?(String)
+      ActionView::Base.full_sanitizer.sanitize(value).split(/\r?\n/).map(&:strip).reject(&:blank?).uniq
+    end
+
+    def self.past_affiliation_urls(organizations)
+      organizations.group_by { |name, _url| name.squish.downcase }.each_with_object({}) do |(name, matches), urls_by_name|
+        urls = matches.map(&:last).uniq
+        urls_by_name[name] = urls.first if urls.one?
+      end
+    end
+
+    def self.past_affiliation_entries(names, urls_by_name)
+      names.map { |name| { name: name, url: urls_by_name[name.squish.downcase] } }
     end
 
     def self.background(user)
@@ -194,13 +273,11 @@ module DiscourseSvdex
         guardian.can_see_group_and_members?(group) && group.users.exists?(id: user.id)
     end
 
-    def self.populate(users, guardian)
-      return if users.empty?
-      ActiveRecord::Associations::Preloader.new(records: users, associations: [:user_profile, :user_option, :user_stat]).call
-      person_ids = users.map(&:id).to_set
-      facts_by_id = facts_by_user(person_ids.to_a)
+    def self.organization_references(ids, guardian, visible: nil)
+      return {} if ids.empty?
+      visible ||= visible_organizations(guardian)
+      person_ids = ids.to_set
       references = Hash.new { |hash, key| hash[key] = [] }
-      visible = visible_organizations(guardian)
       key_people = CompanyDirectory::FIELDS.fetch("key_people")
       fields_by_id = User.custom_fields_for_ids(visible.map(&:id), [key_people])
       visible.each do |organization|
@@ -213,13 +290,28 @@ module DiscourseSvdex
           }
         end
       end
+      references.transform_values { |entries| entries.uniq { |entry| entry[:id] } }
+    end
+
+    def self.populate(users, guardian)
+      return if users.empty?
+      ActiveRecord::Associations::Preloader.new(records: users, associations: [:user_profile, :user_option, :user_stat]).call
+      ids = users.map(&:id)
+      facts_by_id = facts_by_user(ids)
+      visible = visible_organizations(guardian)
+      references = organization_references(ids, guardian, visible: visible)
+      affiliation_urls = past_affiliation_urls(visible.map do |organization|
+        [organization.name.presence || organization.username, "/u/#{organization.username}/summary"]
+      end)
       users.each do |user|
         next unless guardian.can_see_profile?(user)
         values = facts_by_id.fetch(user.id)
-        organizations = references[user.id].uniq { |entry| entry[:id] }
+        organizations = references.fetch(user.id, [])
+        affiliations = past_affiliations(values["past_affiliations"])
         user.svdex_person_directory_details = {
           background: ActionView::Base.full_sanitizer.sanitize(values["background"].to_s).strip.presence,
-          organizations: organizations,
+          organizations: organizations, past_affiliations: affiliations,
+          past_affiliation_entries: past_affiliation_entries(affiliations, affiliation_urls),
           role: values["role"] || organizations.filter_map { |entry| entry[:role] }.uniq.join(", ").presence,
           focus: values["focus"], location: user.user_profile.location.presence,
           age: estimated_age(values),
@@ -238,8 +330,8 @@ module DiscourseSvdex
 
     def self.sort_items(items, ids, field, ascending)
       cases = facts_by_user(ids).filter_map do |id, values|
-        disclosure = field == :age ? estimated_age(values) : estimate(values)
-        "WHEN #{Integer(id)} THEN #{Integer(disclosure[:sort_value])}" if disclosure
+        fact = disclosure(values, field)
+        "WHEN #{Integer(id)} THEN #{Integer(fact[:sort_value])}" if fact
       end
       name = "LOWER(BTRIM(users.name))"
       sorted = items.joins(:user)

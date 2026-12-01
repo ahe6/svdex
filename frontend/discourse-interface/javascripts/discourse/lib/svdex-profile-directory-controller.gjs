@@ -1,13 +1,15 @@
 import { action } from "@ember/object";
 import EmberObject from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
+import { defaultCompanyOrder } from "./svdex-company-filters";
 export default function profileDirectoryController(Base, fixedKind) {
   return class extends Base {
     request = 0;
     get independentProfiles() { return true; }
     async loadUsers(params = null) {
-      const query = { ...(params || this.params || {}), kind: fixedKind || params?.kind || this.kind || "companies" };
-      this.setProperties({ params: query, kind: query.kind, nameInput: query.name || "", order: query.order || (query.kind === "funds" ? "svdex_aum" : query.kind === "people" ? "username" : "svdex_total_funding"), isLoading: true });
+      const query = { ...(params || this.params || {}), kind: fixedKind || params?.kind || this.kind || "all" };
+      if (this.screener) query.svdex_screener = "1";
+      this.setProperties({ params: query, kind: query.kind, nameInput: query.name || "", order: query.order || (query.kind === "people" ? "username" : defaultCompanyOrder(query.kind)), isLoading: true });
       const request = ++this.request;
       try {
         const data = await ajax("/company-profiles.json", { data: query });

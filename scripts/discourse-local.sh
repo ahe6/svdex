@@ -72,10 +72,9 @@ case "$command_name" in
     "$0" private-offerings
     "$0" marketplace
     "$0" events
-    "$0" presales
-    "$0" products
     "$0" discoveries
     "$0" fixtures
+    "$0" independent-profiles
     ;;
   configure)
     python3 - "$repo_dir" <<'PYTHON'
@@ -118,9 +117,15 @@ PYTHON
     done
     ;;
   fixtures)
-    for script in setup-offering-row-fixtures-local setup-private-offering-fixture-local refresh-content-local setup-financial-activity-local setup-discoveries-local; do
+    for script in setup-offering-row-fixtures-local setup-private-offering-fixture-local refresh-content-local setup-discoveries-local; do
       docker cp "$repo_dir/deploy/discourse/$script.rb" "$config:/tmp/$script.rb"
       docker exec -u discourse "$config" bash -lc "cd /var/www/discourse && bundle exec rails runner /tmp/$script.rb"
+    done
+    ;;
+  browse-content)
+    for script in refresh-content-local setup-browse-content-local setup-events-local; do
+      docker cp "$repo_dir/deploy/discourse/$script.rb" "$config:/tmp/$script.rb"
+      docker exec -e SVDEX_EVENT_CONTENT_ONLY=1 -u discourse "$config" bash -lc "cd /var/www/discourse && bundle exec rails runner /tmp/$script.rb"
     done
     ;;
   events)
@@ -139,19 +144,6 @@ PYTHON
     docker cp "$repo_dir/deploy/discourse/consolidate-community-categories.rb" "$config:/tmp/svdex-consolidate-categories.rb"
     exec docker exec -u discourse "$config" bash -lc \
       'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-consolidate-categories.rb'
-    ;;
-  products)
-    for script in configure-products setup-products-local; do
-      docker cp "$repo_dir/deploy/discourse/$script.rb" "$config:/tmp/$script.rb"
-      docker exec -u discourse "$config" bash -lc "cd /var/www/discourse && bundle exec rails runner /tmp/$script.rb"
-    done
-    ;;
-  presales)
-    docker cp "$repo_dir/deploy/discourse/configure-presales.rb" "$config:/tmp/configure-presales.rb"
-    docker exec -u discourse "$config" bash -lc 'cd /var/www/discourse && bundle exec rails runner /tmp/configure-presales.rb'
-    "$0" products
-    docker cp "$repo_dir/deploy/discourse/setup-presales-local.rb" "$config:/tmp/setup-presales-local.rb"
-    exec docker exec -u discourse "$config" bash -lc 'cd /var/www/discourse && bundle exec rails runner /tmp/setup-presales-local.rb'
     ;;
   people)
     docker cp "$repo_dir/deploy/discourse/configure-people.rb" "$config:/tmp/svdex-configure-people.rb"
@@ -176,7 +168,20 @@ PYTHON
     exec docker exec -u discourse "$config" bash -lc \
       'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-fund-local.rb'
     ;;
+  independent-profiles)
+    docker exec "$config" bash -lc 'test "$DISCOURSE_HOSTNAME" = localhost && test "$DISCOURSE_PORT" = 4080'
+    docker cp "$repo_dir/deploy/discourse/setup-entity-profiles-prototype-local.rb" "$config:/tmp/setup-entity-profiles-prototype-local.rb"
+    docker exec -u discourse "$config" bash -lc \
+      'cd /var/www/discourse && bundle exec rails runner /tmp/setup-entity-profiles-prototype-local.rb'
+    exec docker exec "$config" sv restart unicorn
+    ;;
+  interest)
+    docker cp "$repo_dir/deploy/discourse/configure-interest.rb" "$config:/tmp/configure-interest.rb"
+    exec docker exec -u discourse "$config" bash -lc \
+      'cd /var/www/discourse && bundle exec rails runner /tmp/configure-interest.rb'
+    ;;
   introductions|marketplace)
+    docker cp "$repo_dir/deploy/discourse/configure-interest.rb" "$config:/tmp/configure-interest.rb"
     docker cp "$repo_dir/deploy/discourse/configure-marketplace.rb" "$config:/tmp/svdex-marketplace.rb"
     exec docker exec -u discourse "$config" bash -lc \
       'cd /var/www/discourse && bundle exec rails runner /tmp/svdex-marketplace.rb'
@@ -227,5 +232,5 @@ PYTHON
   status)
     docker ps -a --filter "name=^/$config$" --filter 'name=^/miscdex-discourse-mail$' --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
     ;;
-  *) echo 'Usage: scripts/discourse-local.sh setup|configure|theme|appearance|achievements|private-offerings|fixtures|events|presales|products|discoveries|chat|community|introductions|marketplace|help|companies|people|fund|listings|start|stop|restart|logs|status' >&2; exit 2 ;;
+  *) echo 'Usage: scripts/discourse-local.sh setup|configure|theme|appearance|achievements|private-offerings|fixtures|browse-content|events|discoveries|chat|community|introductions|marketplace|interest|help|companies|people|fund|independent-profiles|listings|start|stop|restart|logs|status' >&2; exit 2 ;;
 esac
