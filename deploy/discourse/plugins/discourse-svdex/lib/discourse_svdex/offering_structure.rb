@@ -2,7 +2,13 @@
 module DiscourseSvdex
   module OfferingStructure
     VISIBILITY_TAGS = %w[public-offering private-offering].freeze
-    EXEMPTION_TAGS = %w[506b 506c 4a7].freeze
+    RESALE_EXEMPTIONS = { "4a7" => "4(a)(7)", "rule-144" => "Rule 144", "rule-144a" => "Rule 144A" }.freeze
+    EXEMPTION_TAGS = (%w[506b 506c] + RESALE_EXEMPTIONS.keys).freeze
+
+    def self.resale_exemption(topic)
+      labels = topic.tags.filter_map { |tag| RESALE_EXEMPTIONS[tag.name] }
+      labels.first if labels.one?
+    end
 
     # Visibility follows native category placement. It never grants access or
     # infers a securities exemption. Use native TopicTag callbacks for counters.
@@ -39,9 +45,10 @@ module DiscourseSvdex
       raise "Expected public Offerings parent" unless parent.slug == "offerings" && !parent.read_restricted?
       raise "Expected secured child" unless private_category.parent_category_id == parent.id && private_category.read_restricted?
       ActiveRecord::Base.transaction do
+        parent.update!(name: "Securities") unless parent.name == "Securities"
         public_category = Category.find_by(id: SiteSetting.svdex_public_offerings_category_id) || Category.find_by(slug: "public-offerings", parent_category_id: parent.id) || Category.new(user: actor)
         raise "Unexpected public category" if public_category.persisted? && (public_category.parent_category_id != parent.id || public_category.slug != "public-offerings" || public_category.read_restricted?)
-        public_category.assign_attributes(name: "Public offerings", slug: "public-offerings", parent_category_id: parent.id,
+        public_category.assign_attributes(name: "Public listings", slug: "public-offerings", parent_category_id: parent.id,
           color: parent.color, text_color: parent.text_color, position: 0,
           topic_posting_review_mode: parent.topic_posting_review_mode,
           reply_posting_review_mode: parent.reply_posting_review_mode,
@@ -53,6 +60,7 @@ module DiscourseSvdex
         private_category.update!(name: "Private offerings", position: 1, allow_global_tags: true,
           description: "Access-restricted financing and private secondary sale opportunities.")
         SiteSetting.svdex_public_offerings_category_id = public_category.id
+        private_asks = DealVisibility.configure_asks!(actor)
 
         {
           "Offering visibility" => VISIBILITY_TAGS,
@@ -65,13 +73,13 @@ module DiscourseSvdex
             tag = Tag.find_by(name: tag_name) || Tag.create!(name: tag_name)
             group.tags << tag unless group.tags.exists?(tag.id)
           end
-          group.category_ids = [public_category.id, private_category.id]
+          category_ids = [public_category.id, private_category.id]
+          category_ids << Category.find_by(slug: "interest", parent_category_id: nil, read_restricted: false)&.id if name == "Offering exemptions"
+          category_ids << private_asks&.id if name == "Offering exemptions"
+          group.category_ids = category_ids.compact
         end
 
-        # Keep the parent as the combined destination, with no ordinary topics.
-        Topic.where(category_id: parent.id).where.not(id: Category.where.not(topic_id: nil).select(:topic_id)).find_each do |topic|
-          raise "Could not move public offering #{topic.id}" unless topic.change_category_to_id(public_category.id, silent: true)
-        end
+        DealVisibility.restrict_existing!(parent, public_category, private_category, private_asks)
         ReviewableQueuedPost.pending.where(category_id: parent.id).find_each do |request|
           request.update!(category_id: public_category.id)
         end

@@ -2,11 +2,6 @@
   "discourse_revision": "444e62cc26e96c7da97f08fa45df219f03f60114",
   "files": [
     {
-      "path": "plugins/chat/assets/javascripts/discourse/templates/chat.gjs",
-      "sha256": "176c56b7fdb4f3de57fe0bc81f6e5fd22e3dbaf32e3fb91ae78a0c6b0a809bc0",
-      "integration": "Copied native Chat shell with one Discussions navigation insertion"
-    },
-    {
       "path": "frontend/discourse/app/components/bread-crumbs.gjs",
       "sha256": "fc83e7fe1a3af232765415db5a2bf60b823db262bd58edc19a82faf8fc75518a",
       "integration": "Unified category breadcrumbs"
@@ -14,12 +9,7 @@
     {
       "path": "frontend/discourse/app/components/parent-category-row.gjs",
       "sha256": "1f0fa45a9ada8c45e7aa4f7c6d0ab48b3ab1badfbbd60a4e8367a8a484e84ad3",
-      "integration": "Public private-access subcategory adapter"
-    },
-    {
-      "path": "frontend/discourse/select-kit/components/category-drop.js",
-      "sha256": "9c966ba976aca2018b63d2008a9b9b6bc6d69a2ad6b8598a3efb542d5241f42a",
-      "integration": "Scoped category choices and access information"
+      "integration": "Retained Categories Overview rows"
     },
     {
       "path": "frontend/discourse/select-kit/components/tag-drop.js",
@@ -72,11 +62,6 @@
       "integration": "Native create/resume without split draft menu"
     },
     {
-      "path": "plugins/chat/assets/javascripts/discourse/routes/chat.js",
-      "sha256": "c06bf7e3de3b1142fb15f241b7fea73de5da416d4c95669bf1685f180253088e",
-      "integration": "Lounge native shell template selection"
-    },
-    {
       "path": "frontend/discourse/app/routes/users.js",
       "sha256": "31e0bf4a48d051a23bd2bfc1b4ca1f4990e8f689d0923e3d1243a1fcf6f74c6c",
       "integration": "Native directory inheritance and Organizations column"
@@ -109,7 +94,7 @@
     {
       "path": "frontend/discourse/app/ui-kit/helpers/d-category-link.js",
       "sha256": "5806cc7f1dafc097b9d44a8731a48a4dffc52343ba991dd8199b890d27ced07a",
-      "integration": "Single native category renderer composes onboarding URLs and compact metadata labels"
+      "integration": "Native category links and composer category selection"
     },
     {
       "path": "frontend/discourse/app/ui-kit/d-user-info.gjs",
@@ -130,6 +115,41 @@
       "path": "app/models/concerns/has_custom_fields.rb",
       "sha256": "f8971a2d398a3f079a0a1c3418035381c35ffe4ec5982cf5f36de176bbee0347",
       "integration": "Native typed bulk custom-field reader for directory facts and associations"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/components/chat/routes/channels.gjs",
+      "sha256": "a48a2e58f4e319a4fab2bf5be55f4906d565ee5c7d4210d5d33e72a25a3e3171",
+      "integration": "Native Channels list and controls used in the combined Chat page"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/components/chat/routes/direct-messages.gjs",
+      "sha256": "9bf3d27a19bfc403913b39ef8fbf5a01c9b19c292f0587149b2d2e72f1f4ede2",
+      "integration": "Native DMs list and controls used in the combined Chat page"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/routes/chat/index.js",
+      "sha256": "e63b84f9cd91a344418b0273a654202ed08296a1b0fc7b1cd2df89b682483de2",
+      "integration": "Enter the combined Chat page through the native Chat index"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/routes/chat/channels.js",
+      "sha256": "5c9cb73052ed6ba9b476ed27a133ab1882c0bc903c9cc6bdcef188797b3d0572",
+      "integration": "Keep the combined Chat page visible instead of redirecting into a channel"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/routes/chat/direct-messages.js",
+      "sha256": "e286ab849a2e3a4e3500172f30e89cdcd8f2ec1411682c92aadaee6be4fda5fc",
+      "integration": "Keep native DM list on desktop instead of redirecting to last channel; preserve anonymous guard"
+    },
+    {
+      "path": "plugins/chat/assets/javascripts/discourse/components/chat-channel-row.gjs",
+      "sha256": "5ff268e0894fbdf86ef496048cd2f9bd3848080c347bf4f5938d3ce9b7bdcd9b",
+      "integration": "Use the native last-message excerpt in full-page desktop DM rows"
+    },
+    {
+      "path": "lib/secure_upload_endpoint_helpers.rb",
+      "sha256": "169b8cea145166e7ba3e2f51a5c43b2ea3cfb6b6249f3ee12e0fa9f383d67e4f",
+      "integration": "Secure draft ownership guard delegates posted upload authorization to native helper"
     }
   ]
 }

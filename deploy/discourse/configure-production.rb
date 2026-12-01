@@ -30,7 +30,7 @@ SiteSetting.backup_location = "local"
 
 categories = {}
 {
-  "offerings" => ["Offerings", "0088CC", "Explore financing rounds and securities offered by companies. Review disclosed terms and discuss each opportunity."],
+  "offerings" => ["Securities", "0088CC", "Explore financing rounds and securities offered by companies. Review disclosed terms and discuss each opportunity."],
   "discussion" => ["Discussion", "2396BF", "Share company research, market insights and community conversation. Discuss companies, investing and private markets."],
   "feedback" => ["Feedback", "9863AD", "Ask questions about SVDEX, report problems and share feedback or feature ideas."],
 }.each do |slug, (name, color, description)|
@@ -41,6 +41,7 @@ categories = {}
   categories[slug] = category
 end
 SiteSetting.svdex_listings_category_id = categories.fetch("offerings").id
+DiscourseSvdex::LaunchSections.configure!(actor)
 SiteSetting.svdex_help_category_id = categories.fetch("feedback").id
 SiteSetting.meta_category_id = categories.fetch("feedback").id
 SiteSetting.contact_url = "#{Discourse.base_url}#{categories.fetch("feedback").url}"
@@ -151,7 +152,9 @@ Theme.find(Theme::CORE_THEMES.fetch("foundation")).update!(user_selectable: fals
 SiteSetting.enable_powered_by_discourse = false
 SiteSetting.interface_color_selector = "sidebar_footer"
 TranslationOverride.upsert!("en", "js.sidebar.footer.interface_color_selector.auto", "System")
-TranslationOverride.upsert!("en", "js.badges.title", "Achievements")
+if TranslationOverride.exists?(locale: "en", translation_key: "js.badges.title", value: "Achievements")
+  TranslationOverride.revert!("en", "js.badges.title")
+end
 section = SidebarSection.find_by!(section_type: :community, public: true)
   # The theme API now owns primary directory/feed links and active states.
 
@@ -180,7 +183,5 @@ puts "Production structure configured; no company accounts, financial facts or o
 
 require_relative "configure-people"
 
-require_relative "configure-presales"
-require_relative "configure-products"
 
 require_relative "configure-discoveries"

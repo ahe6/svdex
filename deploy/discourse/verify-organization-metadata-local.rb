@@ -84,9 +84,12 @@ User.transaction do
   destination = company.svdex_company_directory_details.fetch(:open_offerings_url).split("?").first + "/l/latest.json"
   visitor.get destination, params: {svdex_active:"1"}
   assert!(visitor.response.status == 200 && visitor.response.parsed_body.fetch("topic_list").fetch("topics").empty?, "active count destination applies its filter through the native tag HTTP route")
-  topics.where(id:topics.first.id).update_all(archived:false)
+  secondary_ids = TopicCustomField.where(name: DiscourseSvdex::DEAL_TYPE_FIELD, value: "secondary").select(:topic_id)
+  visible = directory.offering_scope(guest).where.not(id: secondary_ids).joins(:tags).where(tags: { id: tag }).first!
+  topics.where(id: visible.id).update_all(archived: false)
   visitor.get destination, params: {svdex_active:"1"}
-  assert!(visitor.response.status == 200 && visitor.response.parsed_body.fetch("topic_list").fetch("topics").length == 1, "active count destination shows precisely the accessible open offering")
+  assert!(visitor.response.status == 200 && visitor.response.parsed_body.fetch("topic_list").fetch("topics").pluck("id") == [visible.id],
+    "active count destination shows precisely the accessible open offering")
   # Exercise JSON writes, clearing arrays, and access control through the API.
   password = SecureRandom.hex(24)
   admin = User.create!(username:"orgadmin_#{SecureRandom.hex(4)}", email:"#{SecureRandom.hex(8)}@example.invalid", password:password, admin:true, active:true, approved:true)

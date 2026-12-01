@@ -55,15 +55,18 @@ export default class CompanyApplication extends Component {
     finally { this.saving = false; }
   }
   <template>
-    <DModal @title={{if this.isFund "Add fund" "Add company"}} @closeModal={{@closeModal}} @inline={{@inline}} class="svdex-company-application-modal">
+    <DModal @title={{if this.isFund "Add fund" "Add company"}} @closeModal={{@closeModal}} @inline={{@inline}} class="svdex-record-form svdex-company-application-modal">
       <:body>
-        <p>{{if this.isFund "Tell us about your fund and its strategy. Staff review every application before adding a fund profile." "Tell us about your company or project. Early-stage and pre-incorporation projects are welcome. Staff review every application."}}</p>
+        <p class="svdex-form-description">{{if this.isFund "Tell us about your fund and its strategy. Staff review every application before adding a fund profile." "Tell us about your company or project. Early-stage and pre-incorporation projects are welcome. Staff review every application."}}</p>
         {{#if this.error}}<p class="alert alert-error" role="alert">{{this.error}}</p>{{/if}}
-        <div class="control-group"><label for="svdex-company-name">{{if this.isFund "Fund name *" "Company or project name *"}}</label><input id="svdex-company-name" type="text" class="input-xxlarge" name="name" value={{this.name}} maxlength="120" required {{on "input" this.update}} /></div>
-        <div class="control-group"><label for="svdex-company-representative">{{if this.isFund "Manager or authorized representative *" "Founder or authorized representative *"}}</label><input id="svdex-company-representative" type="text" class="input-xxlarge" name="representative" value={{this.representative}} maxlength="120" required {{on "input" this.update}} /></div>
-        <div class="control-group"><label for="svdex-company-description">{{if this.isFund "What is the fund’s strategy? *" "What does the company or project do? *"}}</label><textarea id="svdex-company-description" name="description" value={{this.description}} maxlength="1200" required {{on "input" this.update}} /></div>
-        <div class="control-group"><label for="svdex-company-website">Website (optional)</label><input id="svdex-company-website" class="input-xxlarge" name="website" value={{this.website}} maxlength="500" type="url" {{on "input" this.update}} /></div>
-        <label class="checkbox-label"><input type="checkbox" name="authorized" checked={{this.authorized}} {{on "change" this.update}} /> {{if this.isFund "I am authorized to represent this fund. *" "I am authorized to represent this company or project. *"}}</label>
+        <div class="control-group"><label for="svdex-company-name">{{if this.isFund "Fund name *" "Company or project name *"}}</label><input id="svdex-company-name" type="text" name="name" value={{this.name}} maxlength="120" required {{on "input" this.update}} /></div>
+        <div class="control-group"><label for="svdex-company-representative">{{if this.isFund "Manager or authorized representative *" "Founder or authorized representative *"}}</label><input id="svdex-company-representative" type="text" name="representative" value={{this.representative}} maxlength="120" required {{on "input" this.update}} /></div>
+        <div class="control-group"><label for="svdex-company-description">{{if this.isFund "What is the fund’s strategy? *" "What does the company or project do? *"}}</label><textarea id="svdex-company-description" rows="4" name="description" value={{this.description}} maxlength="1200" required {{on "input" this.update}} /></div>
+        <div class="control-group"><label for="svdex-company-website">Website (optional)</label><input id="svdex-company-website" name="website" value={{this.website}} maxlength="500" type="url" {{on "input" this.update}} /></div>
+        <label class="checkbox-label svdex-form-consent">
+          <input type="checkbox" name="authorized" checked={{this.authorized}} {{on "change" this.update}} />
+          <span>{{if this.isFund "I am authorized to represent this fund. *" "I am authorized to represent this company or project. *"}}</span>
+        </label>
       </:body>
       <:footer><DButton @translatedLabel="Submit application" @action={{this.submit}} @disabled={{this.saving}} class="btn-primary" /><DModalCancel @close={{@closeModal}} /></:footer>
     </DModal>

@@ -24,10 +24,8 @@ SiteSetting.enable_google_oauth2_logins = false
 SiteSetting.allow_index_in_robots_txt = false
 SiteSetting.enable_sitemap = false
 SiteSetting.svdex_interest_enabled = true
-SiteSetting.svdex_bids_enabled = true
 SiteSetting.svdex_interest_public_totals = true
 SiteSetting.svdex_interest_staff_preview = true
-SiteSetting.svdex_bids_staff_preview = true
 
 companies = Group.find_by!(name: SiteSetting.svdex_companies_group_name)
 funds = Group.find_by!(name: SiteSetting.svdex_funds_group_name)
@@ -65,8 +63,10 @@ end
    {svdex_instrument_type: "equity", svdex_post_money_valuation_usd: "20000000", svdex_offering_size: "USD 5,000,000", svdex_funds_raised: "USD 2,000,000"}],
 ].each do |title, category, summary, fields|
   next if Topic.exists?(title: title)
-  PostCreator.create!(actor, {title: title, raw: summary, category: category, tags: %w[svdex finance],
+  exemption = category == SiteSetting.svdex_private_offerings_category_id ? "506b" : "506c"
+  post = PostCreator.create!(actor, {title: title, raw: summary, category: category, tags: [exemption],
     svdex_summary: summary, skip_validations: true, skip_jobs: true}.merge(fields))
+  post.topic.tags << Tag.where(name: %w[svdex finance]).to_a
 end
 # Isolated preview fixtures for the new catalog surfaces. This file is included
 # only in --staging bundles and its hostname/email/signup guard runs first.
@@ -85,31 +85,14 @@ fund = User.find_by!(username: "svdex-fund-i")
 key_people = DiscourseSvdex::CompanyDirectory::FIELDS.fetch("key_people")
 fund.custom_fields[key_people] ||= [{"name" => person.name, "user_id" => person.id, "role" => "Managing Partner"}]
 fund.save_custom_fields
-presales = Category.find(SiteSetting.svdex_presales_category_id)
-title = "SVDEX Research — Annual early access"
-unless Topic.exists?(title: title, category_id: presales.id)
-  PostCreator.create!(User.find_by!(username: "svdex-company"), title: title,
-    raw: "Company research and private-market data in one workspace. Use this thread for product questions and updates.",
-    category: presales.id, tags: %w[finance], svdex_presale_summary: "Company research and private-market data in one workspace.",
-    svdex_presale_price: "$120 per year", svdex_presale_includes: "12 months of research tools", svdex_presale_delivery: "Access from January 2027",
-    svdex_presale_terms: "One named user.", skip_validations: true, skip_jobs: true)
-end
-products = Category.find(SiteSetting.svdex_products_category_id)
-product_title = "SVDEX Research"
-unless Topic.exists?(title: product_title, category_id: products.id)
-  campaign = Topic.find_by(title: title, category_id: presales.id)
-  links = ["[Company profile](/u/svdex-company/summary)"]
-  links << "[Pre-sale campaign](/t/#{campaign.slug}/#{campaign.id})" if campaign
-  PostCreator.create!(User.find_by!(username: "svdex-company"), title: product_title,
-    raw: "Company research and private-market data in one workspace.\n\nExplore companies, funds and private-market opportunities.\n\n#{links.join(' · ')}",
-    category: products.id, tags: %w[svdex finance], skip_validations: true, skip_jobs: true)
-end
 [User.find_by!(username: "svdex-company"), fund, person].each do |entity|
   discovery = DiscourseSvdex::Discoveries.capture!(entity, listed_at: nil)
   next if discovery.contributor_user_id
   DiscourseSvdex::Discoveries.record!(entity, actor, provenance: "discovered", status: "accepted", contributor: actor.username,
     listed_at: discovery.listed_at&.iso8601 || Time.current.utc.iso8601, reason: "Reviewed initial directory entry and contributor provenance")
 end
+require_relative "staging-upgrade-data"
+SvdexStagingUpgradeData.seed!
 DirectoryItem.refresh_period!(:all)
 raise "Staging isolation changed" unless SiteSetting.disable_emails == "yes" && SiteSetting.login_required && !SiteSetting.allow_new_registrations
 puts "Isolated staging structure and content ready."

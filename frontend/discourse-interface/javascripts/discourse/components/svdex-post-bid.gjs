@@ -1,29 +1,27 @@
 import Component from "@glimmer/component";
-import { getOwner } from "@ember/owner";
-import { action } from "@ember/object";
 import { service } from "@ember/service";
-import DButton from "discourse/ui-kit/d-button";
-import OfferingBidModal from "./svdex-offering-bid.gjs";
+import InterestTopicButton from "./svdex-interest-topic-button.gjs";
+import { interestCategory } from "../lib/svdex-interest-topics";
 
 export default class PostBid extends Component {
   static shouldRender({ post }) {
-    return post.post_number === 1 && !post.deleted_at && !post.hidden && Boolean(post.topic?.svdex_listing?.interest_organization);
+    return post.post_number === 1 && !post.deleted_at && !post.hidden && Boolean(post.topic?.svdex_listing);
   }
-  @service modal;
-  @service currentUser;
   @service siteSettings;
-  @action open() {
-    if (!this.currentUser) return getOwner(this).lookup("route:application").send("showLogin");
-    const topic = this.args.post.topic;
-    this.modal.show(OfferingBidModal, { model: {
-      topicId: topic.id,
-      topicTitle: topic.title,
-      closed: topic.closed || topic.archived,
-    } });
+  @service site;
+  get publicInterest() {
+    const categoryId = Number(this.args.post.topic.category_id);
+    return categoryId > 0 && categoryId === Number(this.siteSettings.svdex_public_offerings_category_id) &&
+      this.site.categories.some(category => Number(category.id) === categoryId && !category.read_restricted) &&
+      Boolean(interestCategory(this.site));
   }
+  get openOffering() { return !this.args.post.topic.closed && !this.args.post.topic.archived; }
   <template>
-    {{#if this.siteSettings.svdex_bids_enabled}}
-      <DButton ...attributes class="post-action-menu__svdex-bid btn-primary" @translatedLabel="Submit bid" @translatedAriaLabel="Submit bid" @translatedTitle="Submit bid" @action={{this.open}} />
+    {{#if this.publicInterest}}
+      {{#if this.openOffering}}
+        <InterestTopicButton ...attributes @subject={{@post.topic.title}}
+          @side="buy" @label="Buy interest" @title="Post public buy interest" class="post-action-menu__svdex-bid btn-primary" />
+      {{/if}}
     {{/if}}
   </template>
 }

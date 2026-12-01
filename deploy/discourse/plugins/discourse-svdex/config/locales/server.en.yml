@@ -1,7 +1,11 @@
 en:
+  svdex:
+    public_offering_exemption: "Public offerings need the 506c exemption tag. To switch to a private offering, unlist the topic and move it to Private offerings first."
+    private_offering_exemption: "Private offerings need the 506b exemption tag before publication."
+    market_topic_audience: "Restricted asks must stay in their original category."
   site_settings:
-    svdex_bids_enabled: "Allow private nonbinding offering bids with amount and proposed terms. Does not execute trades or alter general interest totals."
-    svdex_bids_staff_preview: "Allow authorized staff to review offering bids within accessible offering topics."
+    svdex_catalog_publishing_enabled: "Use reviewed directory files after the hosted publishing pipeline has been verified."
+    svdex_catalog_proposals_enabled: "Let signed-in members open public directory pull requests through the configured GitHub App."
     svdex_interest_public_totals: "Publish aggregates from consenting, current, non-restricted indications to all viewers. Individual records remain private."
     svdex_events_category_id: "Category for community events, separate from the Home feed."
     svdex_lounge_channel_url: "Native Lounge channel URL used by the Discussions Chat tab. Leave blank to open the channel directory."

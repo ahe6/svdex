@@ -25,7 +25,7 @@ database or invented financial fixtures into a production service.
 - Interest, bids and discovery attribution/audit records use plugin-owned tables,
   included in ordinary database migrations and backups. They do not implement order execution or settlement.
 
-[Product scope](../../docs/product.md) describes current UI behavior and labels.
+The [product and code map](../../docs/product.md) points to the UI entry points. Verify hosted behavior on the deployed revision.
 [Maintenance](../../docs/discourse-maintenance.md) describes source ownership,
 local checks and upstream compatibility guards. Historical setup prose should
 not override these sources or current production records.
@@ -58,30 +58,26 @@ package, including upstream-contract checks; updating pins alone is insufficient
 
 ## Upgrading the existing site
 
-Use `aws/upgrade-release.sh`, not the fresh installer. Read its arguments and
-checks before running it. Take an uploads-inclusive native backup off-server first. The script preserves
-the existing private `app.yml`, builds the paired plugin/theme release, applies
-ordinary migrations and imports native themes. It replaces complete theme source
-directories so removed modules cannot remain active. It then runs the
-bounded production configuration helpers and verifies shipped runtime hashes.
-Run the appropriate production workflow/smoke checks separately. The prior image,
-configuration and theme exports remain available for rollback.
+Use `aws/upgrade-release.sh` for an existing installation. Take an
+uploads-inclusive native backup off-server first. The updater preserves the
+private `app.yml` environment, rebuilds the pinned application, and applies the
+sidebar, interface and appearance in one database transaction. It replaces the
+complete theme source directories so retired modules cannot remain active.
+Health, guest access policy and packaged source hashes must pass before the
+verified deployment record advances.
 
-The upgrade runs `configure-upgrade-production.rb` and then
-`configure-marketplace.rb`. These preserve existing account/topic IDs and enforce
-the secured private-offering boundary, but reapply reviewed configuration. They configure
-Public/Private offerings, Updates, People and Pre-sales, and synchronize approved
-visibility labels. Exemption tags remain staff-assigned. They do not import local
-companies/funds, offering fixtures, monetary records or investor memberships.
+Routine upgrades leave site settings, category and tag data, group membership,
+badge definitions, and historical posts under native administration. Apply a
+reviewed configuration migration explicitly when a release calls for one.
+The older `configure-upgrade-production.rb`, `configure-marketplace.rb` and
+`retire-information-pages.rb` scripts are available in the reviewed bundle
+for their specific migrations. Fresh staging provisions through its own
+bootstrap path.
 
-Some settings are currently owned by release code, not solely by the admin UI:
-Updates/Events permissions, review modes, category names/descriptions/colors,
-People/maintained-group policy, navigation/event defaults, badge presentation and
-the questionnaire URL are reapplied by the configuration helpers. An admin UI
-change in these areas can be overwritten on the next deployment. Review changes
-to these helpers as behavior changes, even if the PR also calls itself a refactor.
-Credentials, existing financial records and ordinary user content are not imported
-from local setup, and financial-intake switches are managed separately.
+Live smoke checks make read-only requests for public browsing, protected
+categories and topics, financial history and the access request page. They
+also check the invitation group and backup policy. CI and isolated staging
+cover posting, review, ownership and preserved data with synthetic records.
 
 The ordinary production updater also requires the existing Discourse version to
 match the release pin. Changing `discourse_revision` does not make a routine code
@@ -113,8 +109,6 @@ These settings default off and production setup does not enable them:
 - `svdex_interest_enabled`: nonbinding company/fund indication intake.
 - `svdex_interest_staff_preview`: authorized staff record review.
 - `svdex_interest_public_totals`: explicitly consented public aggregate amounts.
-- `svdex_bids_enabled`: private offering-bid intake.
-- `svdex_bids_staff_preview`: authorized staff bid review.
 
 Publish the updated Privacy text for the actual enabled features using the
 reviewed source hash and effective-date checks in `apply-site-pages.rb` before
@@ -143,17 +137,48 @@ records. Off-server shipping and health/disk/backup-age alerts are implemented b
 `aws/configure-mail-events.py`. Confirm the currently installed schedules and
 alerts during a release rather than assuming historical checks are still current.
 
-Retain a fresh recovery point for each backend upgrade and use an isolated restore
-target when testing recovery. Never restore over local development or production
-as a verification shortcut. Configure administrator MFA/passkeys and recovery.
+Read `/var/lib/svdex/upgrade-state.json` during or after a failed upgrade. It
+records the candidate revision, current phase, and recovery directory.
+`/var/lib/svdex/deployment.json` records the last release that passed runtime
+checks. The recovery directory holds the preceding image ID, private
+configuration, and shared release files.
 
+A failure while patching the configuration restores the previous `app.yml` if
+the rebuild has not started. Retrying the same verified candidate reuses the
+original recovery directory and, on staging, the pre-upgrade data fingerprint.
+The installer rejects a different candidate while the attempt is still running
+or failed. A recovery operator must reconcile the in-progress release before
+starting another one.
+After rebuild begins, capture the current database and uploaded files before
+recovery. Compare applied migrations with the preceding version before
+reusing its image. The supported retry is the same reviewed
+`aws/upgrade-release.sh RELEASE_URI SHA256` command after correcting the
+cause. If an applied migration requires the new schema, recover by rolling
+forward to a compatible reviewed build. Restore earlier backups to an
+isolated target to reconcile data created since the backup.
+
+The theme source installer validates both archives before switching either one.
+If one source switch fails, it restores the original pair. Database theme
+imports run in one transaction.
 
 ## GitHub delivery
 
-Trusted development revisions pushed to `staging` automatically update the isolated
-preview at `staging.svdex.com`. Review that site, then merge the same source into
-`main`. Relevant main updates run fresh native checks and deploy automatically;
-there is no second approval click. Production requires a host-written successful
+Trusted development revisions sent to staging run the preserving upgrade
+against its existing database. A first install provisions the isolated site
+and its synthetic preservation fixture. It produces a bootstrap receipt.
+Subsequent upgrades compare the fixture before and after and record the
+baseline commit and exact candidate tree. Production accepts upgrade
+receipts. Install the updated staging entry point before using this gate.
+
+For a previously initialized staging site, copy the reviewed
+`staging-upgrade-data.rb` to the staging container and run it once with
+`SVDEX_STAGING_UPGRADE_DATA=seed`. Its guards require closed registration,
+login, disabled mail and an empty external questionnaire URL. The fixture
+covers a restricted native attachment, a group relationship, an exact-cent
+bid and indication, consent and discovery provenance. Routine upgrades
+only read the fixture.
+
+Merging is the production release decision. Production requires a host-written successful
 staging receipt for the exact Git source tree, so a merge/squash commit can retain
 its new commit ID while shipping identical reviewed files. Unstaged or changed
 source is refused. Documentation-only changes do not trigger delivery. Stale

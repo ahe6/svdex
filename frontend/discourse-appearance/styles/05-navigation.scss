@@ -1,4 +1,15 @@
-// Preserve desktop page alignment without reserving a scrollbar on mobile.
+.svdex-filter-trigger.has-active-filters { border-color: var(--primary-medium); }
+
+.mobile-view .svdex-mobile-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-basis: 100%;
+  order: -1;
+  .svdex-mobile-category-heading { flex-basis: auto; }
+}
+
 html:has(body.desktop-view) {
   scrollbar-gutter: stable;
 }
@@ -38,28 +49,9 @@ html:has(body.desktop-view) {
   }
 }
 
-// Home exposes native Tags directly, without a category selector or Filters step.
-.navigation-container:has(.svdex-home-tags) > .category-breadcrumb { display: none; }
-.desktop-view .navigation-container:has(.svdex-home-tags) > .navigation-controls { margin-inline-start: auto; }
-.svdex-home-tags { display: inline-flex; align-items: center; }
-.mobile-view .navigation-container:has(.svdex-home-tags) .navigation-controls {
-  display: contents;
-  > * { order: 2; }
-  > .svdex-home-tags { order: 0; }
-  > :has(#create-topic) { order: 1; }
-}
-
 // SVDEX achievements retain their native silver/bronze badge colors.
 
 .svdex-company-profile-summary {
-  .svdex-company-summary-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    .btn-link { padding-block: var(--space-2); }
-    clear: both;
-    margin: 0;
-  }
   .svdex-company-details-header {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4);
     .stats-title { width: auto; margin: 0; }
@@ -77,13 +69,56 @@ html:has(body.desktop-view) {
   }
 }
 
-// Keep native calendar button groups together, but let the groups wrap on
-// narrow phones rather than widening the entire Events page.
-@media (max-width: 480px) {
-  .mobile-view .discourse-post-event-upcoming-events .fc-toolbar-chunk {
-    flex-wrap: wrap;
-    gap: 8px;
-    > :not(:first-child) { margin-inline-start: 0; }
+// Share the date row with the Events actions. Keep the native calendar controls.
+.mobile-view #main-outlet:has(#upcoming-events-calendar) {
+  --svdex-calendar-action-space: 6rem;
+
+  .svdex-events-calendar-actions {
+    position: relative;
+    block-size: 0;
+    margin: 0;
+
+    > .navigation-container {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: max-content;
+      z-index: 1;
+      margin: 0;
+    }
+  }
+
+  #upcoming-events-calendar .fc-header-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-auto-rows: minmax(0, auto);
+    align-items: center;
+    justify-content: stretch;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+
+    > .fc-toolbar-chunk { display: contents; }
+
+    .fc-toolbar-title {
+      display: flex;
+      align-items: center;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      min-block-size: 2.375rem;
+      padding-inline-end: var(--svdex-calendar-action-space);
+      line-height: var(--line-height-small);
+    }
+
+    .fc-button-group {
+      margin-inline: 0;
+      white-space: nowrap;
+    }
+
+    .fc-button { font-size: var(--font-down-1); }
+
+    .fc-button-group:has(.fc-prev-button) { grid-area: 2 / 1; }
+    .fc-button-group:has(.fc-dayGridMonth-button) { grid-area: 2 / 2; justify-self: end; }
+    .fc-button-group:has(.fc-mineEvents-button) { display: none; }
   }
 }
 
@@ -105,22 +140,84 @@ nav.post-controls .actions button.post-action-menu__svdex-bid.btn-primary {
   &:has(> div:only-child .deleted-posts) { display: none; }
 }
 
-// Visibility is already stated by the category. Keep the underlying tags for
-// native filtering, and preserve correct separators for first/middle/last tags.
-@each $visibility in public, private {
-  :is(.link-bottom-line, .topic-item-stats__category-tags, .bottom-row, .topic-category, .extra-info-wrapper, .search-category):has(.svdex-category-short--#{$visibility}) {
-    .discourse-tags > li:has(.discourse-tag[data-tag-name="#{$visibility}-offering"]) { display: none; }
-    .discourse-tags > li:has(+ li:last-child .discourse-tag[data-tag-name="#{$visibility}-offering"]) .discourse-tags__tag-separator { display: none; }
-    &:has(.discourse-tags > li:only-child .discourse-tag[data-tag-name="#{$visibility}-offering"]) {
-      .discourse-tags { display: none; }
-      .badge-category__name:has(.svdex-category-short--#{$visibility})::after { content: none; }
-    }
-  }
-}
-
-// Offering visibility is selectable through native tags; avoid a second selector.
-.svdex-offerings-filters .category-breadcrumb > li:has(> .category-drop) { display: none; }
-
 // Nested replies center a narrow reading column by default. Anchor the complete
 // topic at the page edge, retaining native width, avatar gutters and reply depth.
 .desktop-view #topic.nested-view { margin-inline: 0 auto; }
+
+.archetype-regular #main-outlet {
+  :is(#topic-title, .nested-view__header) .topic-category > .badge-category__wrapper,
+  :is(#topic-title, .nested-view__header) .topic-category .list-tags { display: none; }
+
+  .nested-view__op {
+    border: 0;
+    padding: 0;
+    margin-block-end: var(--space-3);
+  }
+  .nested-view__topic-map { display: none; }
+  #topic.nested-view > .nested-view__controls {
+    border-block-start: 1px solid var(--primary-low);
+    border-block-end: 0;
+    padding-block-start: var(--space-2);
+  }
+
+  &:has(.svdex-inline-topic-admin) #topic-footer-buttons { display: none; }
+
+  #topic-footer-buttons {
+    &:not(:has(.toggle-admin-menu)),
+    > :not(.topic-footer-main-buttons),
+    .topic-footer-main-buttons > :not(.topic-footer-main-buttons__actions),
+    .topic-footer-main-buttons__actions > :not(.toggle-admin-menu) { display: none; }
+  }
+}
+
+.mobile-view .archetype-regular #main-outlet .nested-view__op .post-infos .read-state {
+  position: static;
+  margin-inline-start: var(--space-1);
+
+  .d-icon { inset: auto; }
+}
+
+:is(.archetype-regular, .archetype-private_message) .usercard-controls > .compose-pm { display: none; }
+
+// Organization summaries use the native user-summary headings and topic rows,
+// with labeled facts rather than a grid of unrelated account-style counters.
+.svdex-company-profile-summary {
+  .svdex-organization-details { margin-block-end: var(--space-6); }
+  .svdex-company-details-header { justify-content: space-between; margin-block-end: var(--space-4); }
+  .svdex-profile-interest-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .svdex-profile-interest-actions .btn:first-child {
+    color: var(--tertiary);
+    border-color: var(--tertiary);
+    &:hover { background: var(--tertiary-low); }
+  }
+  .svdex-profile-interest-actions .btn:last-child {
+    color: var(--danger);
+    border-color: var(--danger);
+    &:hover { background: var(--danger-low); }
+  }
+  .svdex-organization-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+    margin: 0;
+    > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid var(--primary-low); }
+    dt { color: var(--primary-medium); font-weight: normal; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  }
+  .svdex-profile-section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); &::before, &::after { display: none; } }
+  .svdex-profile-section-grid > .top-sub-section { width: auto; float: none; margin: 0; }
+  @media (max-width: 40rem) {
+    .svdex-organization-facts, .svdex-profile-section-grid { grid-template-columns: minmax(0, 1fr); }
+    .svdex-profile-section-grid { gap: var(--space-5); }
+  }
+}
+.svdex-profile-heading { display: flex; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.svdex-profile-logo { flex: none; .avatar { width: 64px; height: 64px; } }
+.mobile-view .svdex-profile-logo .avatar { width: 48px; height: 48px; }
+
+@media (max-width: 360px) {
+  .mobile-view .svdex-mobile-heading-row { gap: var(--space-2); }
+}
+
+.svdex-profile-heading p { margin-block-end: 0; }
+.mobile-view .svdex-profile-heading h1 { font-size: var(--font-up-2); line-height: var(--line-height-large); }

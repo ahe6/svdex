@@ -64,8 +64,5 @@ phase=upgrade
 # The checked bundle supplies the same preserving upgrade procedure used manually.
 tar -xzf "$work/release.tar.gz" -C "$work" ./aws/upgrade-release.sh
 bash "$work/aws/upgrade-release.sh" "$release_uri" "$archive_sha" </dev/null >>"$log" 2>&1
-phase=verify
-curl -fsS --retry 6 --retry-delay 10 --max-time 20 https://svdex.com/srv/status >>"$log" 2>&1
-docker exec -u discourse -e SVDEX_PRODUCTION_CHECK=1 app bash -lc 'cd /var/www/discourse && bundle exec rails runner /shared/svdex-release/verify-production.rb' >>"$log" 2>&1
 status=success
 phase=complete

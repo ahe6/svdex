@@ -10,6 +10,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
+import DButton from "discourse/ui-kit/d-button";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { ajax } from "discourse/lib/ajax";
 import DiscourseURL from "discourse/lib/url";
@@ -17,6 +18,7 @@ import DiscourseURL from "discourse/lib/url";
 export default class OfferingSearch extends Component {
   @service router;
   @service site;
+  @service siteSettings;
   @tracked companyQuery = "";
   @tracked suggestionsOpen = false;
 
@@ -39,7 +41,9 @@ export default class OfferingSearch extends Component {
         const term = input.value.trim();
         const current = ++request;
         if (!term) return [];
-        const result = await ajax("/listings/companies.json", { data: { q: term, category_id: this.args.outletArgs.currentCategory.id } });
+        const categoryId = this.router.currentRoute?.queryParams.svdex_view === "directory" ?
+          this.siteSettings.svdex_public_offerings_category_id : this.args.outletArgs.currentCategory.id;
+        const result = await ajax("/listings/companies.json", { data: { q: term, category_id: categoryId } });
         if (this.isDestroying || this.isDestroyed || current !== request || input.value.trim() !== term) return CANCELLED_STATUS;
         return result.companies;
       },
@@ -72,7 +76,7 @@ export default class OfferingSearch extends Component {
     this.companyAutocompleteInstance = autocomplete;
     // Anchor to the entire filter box, including its leading search icon.
     autocomplete.createVirtualElementAtTextarea = () => ({
-      getBoundingClientRect: () => input.closest("form").getBoundingClientRect(),
+      getBoundingClientRect: () => input.closest(".filter-input-container").getBoundingClientRect(),
     });
     return () => {
       input.removeEventListener("input", handleInput);
@@ -93,13 +97,6 @@ export default class OfferingSearch extends Component {
   @action syncCompanyQuery() {
     this.companyQuery = this.router.currentRoute?.queryParams?.svdex_company || "";
   }
-
-  get offeringCount() {
-    const list = this.router.currentRoute?.attributes?.list;
-    return list?.topic_list?.svdex_offering_count;
-  }
-  get offeringCountLabel() { return this.offeringCount === 1 ? "1 offering" : `${this.offeringCount} offerings`; }
-  get hasOfferingCount() { return Number.isInteger(this.offeringCount) && !this.args.panel; }
 
   get showSearch() { return this.args.panel || !this.site.mobileView; }
 
@@ -132,21 +129,21 @@ export default class OfferingSearch extends Component {
     const filter = current.pathname.match(/\/l\/(latest|top|new|unread|unseen|hot)$/)?.[1];
     const path = this.args.outletArgs.tag ? current.pathname : `${category.url}${filter ? `/l/${filter}` : ""}`;
     DiscourseURL.routeTo(`${path}${params.size ? `?${params}` : ""}`);
+    this.args.onSearch?.();
   }
 
   <template>
       {{#if this.showSearch}}
       <li class="svdex-company-search-item">
-        {{#if this.hasOfferingCount}}<span class="total-rows">{{this.offeringCountLabel}}</span>{{/if}}
-        <form class="svdex-company-search-form select-kit single-select combo-box tag-drop" role="search" aria-label="Search offering" {{on "submit" this.submitSearch}} {{on "click" this.focusSearch}}>
+        <form class="svdex-company-search-form select-kit single-select combo-box tag-drop" role="search" aria-label="Search listings" {{on "submit" this.submitSearch}} {{on "click" this.focusSearch}}>
           <DFilterInput
             @value={{this.companyQuery}}
             @filterAction={{this.updateSearch}}
             @onClearInput={{this.clearSearch}}
             @icons={{hash left="magnifying-glass"}}
             @containerClass="select-kit-header tag-drop-header"
-            placeholder="Search offering"
-            aria-label="Search offering"
+            placeholder="Search listings"
+            aria-label="Search listings"
             maxlength="120"
             role="combobox"
             aria-autocomplete="list"
@@ -154,6 +151,7 @@ export default class OfferingSearch extends Component {
             aria-controls="svdex-company-suggestions"
             {{this.companyAutocomplete}}
           />
+          {{#if @panel}}<DButton @type="submit" @translatedLabel="Search" class="btn-primary" />{{/if}}
         </form>
       </li>
       {{/if}}

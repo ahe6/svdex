@@ -51,4 +51,10 @@ if user.custom_fields[strategy_field] == "VC · Financial infrastructure"
   user.save_custom_fields
 end
 DirectoryItem.refresh_period!(:all) if created
+if user.email == "svdex-fund-i@example.invalid"
+  fields = DiscourseSvdex::CompanyDirectory::FIELDS
+  user.custom_fields[fields.fetch("svdex_affiliated")] = true unless user.custom_fields.key?(fields.fetch("svdex_affiliated"))
+  user.custom_fields[fields.fetch("related_entities")] ||= [{ "name" => sponsor.name || sponsor.username, "role" => "Manager", "user_id" => sponsor.id }]
+  user.save_custom_fields
+end
 puts "Local fund ready: #{user.name} (/u/#{user.username}/summary). Existing edits retained."

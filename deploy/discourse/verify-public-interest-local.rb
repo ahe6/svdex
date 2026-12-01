@@ -32,6 +32,12 @@ begin
     # Isolate totals from persistent local visual-review submissions. This
     # deletion rolls back with the surrounding scenario transaction.
     DiscourseSvdex::InterestIndication.where(organization_id: [company.id, other.id, fund.id]).delete_all
+    people.each do |investor|
+      DiscourseSvdex::InterestVerification.record!(investor, actor: people[4], side: "buy", amount: "90071992547409.91", checked_on: Date.current.to_s, expires_on: (Date.current + 30).to_s, evidence_reference: "Transactional verification fixture")
+      [company, other, fund].each do |target|
+        DiscourseSvdex::InterestVerification.record!(investor, actor: people[4], side: "sell", amount: "90071992547409.91", checked_on: Date.current.to_s, expires_on: (Date.current + 30).to_s, evidence_reference: "Transactional holding fixture", target_type: "account", target_id: target.id, holding_details: "Holding reviewed for this isolated scenario")
+      end
+    end
     indication = ->(user, organization, side, amount, consent = true, **attrs) {
       DiscourseSvdex::InterestIndication.create!({ user: user, organization: organization, side: side,
         market: side == "sell" ? "secondary" : "either", currency: "USD", amount_cents: amount,
@@ -44,7 +50,7 @@ begin
     indication.call(people[1], fund, "buy", 50_000)
     indication.call(people[2], company, "buy", 500_000, true, expires_at: 1.day.ago)
     indication.call(people[2], company, "sell", 900_000, true, withdrawn_at: 1.hour.ago)
-    private_topic = PostCreator.create!(owner, title: "Private aggregate check #{SecureRandom.hex(4)}", raw: "Restricted terms must never contribute to public aggregate discovery.", category: SiteSetting.svdex_private_offerings_category_id, tags: [Tag.find(company.custom_fields.fetch("svdex_company_tag_id")).name], skip_validations: true, skip_jobs: true).topic
+    private_topic = PostCreator.create!(owner, title: "Private aggregate check #{SecureRandom.hex(4)}", raw: "Restricted terms must never contribute to public aggregate discovery.", category: SiteSetting.svdex_private_offerings_category_id, tags: [Tag.find(company.custom_fields.fetch("svdex_company_tag_id")).name, "506b"], guardian: Discourse.system_user.guardian, skip_validations: true, skip_jobs: true).topic
     indication.call(people[0], company, "sell", 999_999, true, topic: private_topic, source_was_restricted: true)
     assert_public_interest!(DiscourseSvdex::CompanyDirectory.interest_organization(private_topic, Guardian.new).nil?, "offering CTA never resolves a restricted topic for a guest")
     assert_public_interest!(DiscourseSvdex::CompanyDirectory.interest_organization(private_topic, owner.guardian).fetch(:id) == company.id, "offering CTA resolves its tagged company rather than its staff author")
@@ -76,7 +82,10 @@ begin
     path = "/listings/interests/#{company.id}/buy.json"
     body = { interest: { amount: "450.75", currency: "USD", market: "either", confirmation: "nonbinding" } }
     member.put path, params: body, headers: headers
-    assert_public_interest!(member.response.status == 200 && !member.response.parsed_body.dig("interest", "public_aggregate_consent"), "legacy private submission does not silently opt into publication")
+    assert_public_interest!(member.response.status == 403, "the legacy endpoint cannot create new private interest")
+    indication.call(people[3], company, "buy", 45_075, false)
+    member.put path, params: body, headers: headers
+    assert_public_interest!(member.response.status == 200 && !member.response.parsed_body.dig("interest", "public_aggregate_consent"), "editing a historical private record does not silently opt into publication")
     assert_public_interest!(DiscourseSvdex::InterestIndication.totals([company.id], Guardian.new)[company.id]["buy"] == 25_000, "unconsented amount stays out of the public sum")
     body[:interest][:confirmation] = "nonbinding-public-v1"
     member.put path, params: body, headers: headers
@@ -87,7 +96,8 @@ begin
     body[:interest][:topic_id] = private_topic.id
     member.put path, params: body, headers: headers
     assert_public_interest!([403, 404].include?(member.response.status), "offering interest cannot be linked to an inaccessible topic")
-    public_topic = PostCreator.create!(owner, title: "Public linked interest #{SecureRandom.hex(4)}", raw: "Public financing details linked to the tagged organization.", category: SiteSetting.svdex_public_offerings_category_id, tags: [Tag.find(company.custom_fields.fetch("svdex_company_tag_id")).name], skip_validations: true, skip_jobs: true).topic
+    reviewed_tags = [Tag.find(company.custom_fields.fetch("svdex_company_tag_id")).name, "506c"]
+    public_topic = PostCreator.create!(owner, title: "Public linked interest #{SecureRandom.hex(4)}", raw: "Public financing details linked to the tagged organization.", category: SiteSetting.svdex_public_offerings_category_id, tags: reviewed_tags, guardian: Discourse.system_user.guardian, skip_validations: true, skip_jobs: true).topic
     guest.get "/t/#{public_topic.id}.json"
     assert_public_interest!(guest.response.status == 200 && guest.response.parsed_body.dig("svdex_listing", "interest_organization", "id") == company.id, "offering topic exposes its authorized organization CTA independently of its author")
     body[:interest][:topic_id] = public_topic.id
@@ -103,7 +113,7 @@ begin
     member.get "/listings/interests/#{other.id}.json", params: { topic_id: public_topic.id }
     assert_public_interest!(member.response.status == 400, "refresh rejects an offering linked to another company")
     assert_public_interest!(DiscourseSvdex::InterestIndication.offering_totals(company.id, private_topic, owner.guardian).empty?, "offering totals retain restricted-origin publication exclusions")
-    second_topic = PostCreator.create!(owner, title: "Other public financing #{SecureRandom.hex(4)}", raw: "A second financing for the same company must have its own displayed interest.", category: SiteSetting.svdex_public_offerings_category_id, tags: [Tag.find(company.custom_fields.fetch("svdex_company_tag_id")).name], skip_validations: true, skip_jobs: true).topic
+    second_topic = PostCreator.create!(owner, title: "Other public financing #{SecureRandom.hex(4)}", raw: "A second financing for the same company must have its own displayed interest.", category: SiteSetting.svdex_public_offerings_category_id, tags: reviewed_tags, guardian: Discourse.system_user.guardian, skip_validations: true, skip_jobs: true).topic
     body[:interest][:topic_id] = second_topic.id
     body[:interest][:amount] = "300.00"
     member.put path, params: body, headers: headers

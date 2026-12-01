@@ -19,6 +19,22 @@ test("theme upgrade removes retired modules, keeps source rollback and leaves si
       writeFileSync(join(target, "retired.gjs"), "old implementation");
       assert.equal(spawnSync("tar", ["-czf", join(release, `svdex-${name}.tar.gz`), "-C", source, "."]).status, 0);
     }
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "mv"), [
+      "#!/bin/bash",
+      'if [[ "$1" == */.theme-sources.*/interface ]]; then exit 1; fi',
+      'exec /bin/mv "$@"',
+      "",
+    ].join("\n"), { mode: 0o700 });
+    const failed = spawnSync("bash", ["deploy/discourse/aws/replace-theme-sources.sh", release, shared], {
+      encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH },
+    });
+    assert.equal(failed.status, 1, failed.stderr);
+    for (const name of ["sidebar", "interface"]) {
+      assert.equal(readFileSync(join(shared, name, "retired.gjs"), "utf8"), "old implementation");
+      rmSync(join(release, `previous-${name}-sources`), { recursive: true });
+    }
     const result = spawnSync("bash", ["deploy/discourse/aws/replace-theme-sources.sh", release, shared], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     for (const name of ["sidebar", "interface"]) {

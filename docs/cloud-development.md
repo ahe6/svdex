@@ -29,8 +29,9 @@ HTML report and screenshots for human review. It contains no account credentials
 authentication state or production data. Pixel-perfect screenshot comparison is
 not enforced: screenshots still need an aesthetic review.
 
-The browser suite is intentionally guest-only and read-only. Native Ruby checks
-cover signed-in permissions, ownership, private records and submissions. For
+The browser suite also uses a disposable member account for a desktop check of
+Chat, directory interest and opening offering/pre-sale composers. Native Ruby
+checks cover signed-in permissions, ownership, private records and submissions. For
 local browser checks, run `npx playwright install chromium --only-shell`, then
 `npm run check:browser`. An installed Chrome can be used locally with
 `SVDEX_BROWSER_CHANNEL=chrome npm run check:browser`. Do not run these concurrently

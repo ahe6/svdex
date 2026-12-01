@@ -11,7 +11,12 @@ module DiscourseSvdex
       "sector_tag_id" => "svdex_company_sector_tag_id",
       "company_tag_id" => "svdex_company_tag_id",
     }.freeze
-    STAGES = ["Non-venture", "Pre-seed", "Seed", "Series A", "Series B", "Series C", "Series D+", "Growth", "Public"].freeze
+    NON_VENTURE_SEGMENTS = ["Main Street", "Lower middle market", "Middle market", "Upper middle market"].freeze
+    STAGES = ["Non-venture", "Pre-seed", "Seed", "Series A", "Series B", "Series C", "Series D+", "Growth", "Public", *NON_VENTURE_SEGMENTS].freeze
+    STAGE_FILTER_GROUPS = {
+      "Series C+" => ["Series C", "Series C+", "Series D+"].freeze,
+      "Non-venture" => ["Non-venture", *NON_VENTURE_SEGMENTS].freeze,
+    }.freeze
     SORT_FIELDS = {
       "svdex_total_funding" => FIELDS.fetch("total_funding_usd"),
       "svdex_last_valuation" => FIELDS.fetch("last_valuation_usd"),
@@ -21,6 +26,18 @@ module DiscourseSvdex
 
     def self.company?(user)
       !user.staff? && user.groups.where(name: SiteSetting.svdex_companies_group_name).exists?
+    end
+
+    def self.default_order(kind)
+      kind == "funds" ? "svdex_aum" : "svdex_last_valuation"
+    end
+
+    def self.stage_filter_values(value)
+      STAGE_FILTER_GROUPS.fetch(value) { [value] }
+    end
+
+    def self.summary(user)
+      ActionView::Base.full_sanitizer.sanitize(user.user_profile&.bio_excerpt.to_s).strip.presence
     end
 
     # Staff-managed public organization accounts are public profiles even while
@@ -59,6 +76,28 @@ module DiscourseSvdex
       end
     end
 
+    def self.topic_summary(topic)
+      { id: topic.id, title: topic.title, fancyTitle: topic.fancy_title, url: topic.url,
+        created_at: topic.created_at, like_count: topic.like_count }
+    end
+
+    def self.recent_updates(tag, guardian, limit: 6)
+      return { updates: [], updates_url: nil } unless tag
+
+      category = Category.find_by(id: SiteSetting.svdex_introductions_category_id)
+      return { updates: [], updates_url: nil } unless category && guardian.can_see?(category)
+
+      topics = updates_scope(category, guardian).where(tags: { id: tag[:id] })
+        .order(created_at: :desc, id: :desc).limit(limit)
+      { updates: topics.map { |topic| topic_summary(topic) },
+        updates_url: "/tags#{category.url}/#{tag[:slug]}/#{tag[:id]}" }
+    end
+
+    def self.updates_scope(category, guardian)
+      Topic.visible.secured(guardian).listable_topics.where(category_id: category.id, archetype: Archetype.default)
+        .where.not(id: category.topic_id).joins(:tags, :first_post).where(posts: { hidden: false, deleted_at: nil })
+    end
+
     def self.validate!(key, value)
       return validate_metadata!(key, value) if METADATA_TYPES.key?(key)
       return nil if value.nil? || value == ""
@@ -79,12 +118,13 @@ module DiscourseSvdex
       end
     end
 
-    FILTER_KEYS = %w[svdex_sector svdex_funding svdex_valuation svdex_stage svdex_location svdex_open svdex_type svdex_fund_size svdex_aum svdex_buy_interest svdex_sell_interest].freeze
+    FILTER_KEYS = %w[svdex_sector svdex_funding svdex_valuation svdex_stage svdex_strategy svdex_location svdex_open svdex_type svdex_fund_size svdex_aum svdex_buy_interest svdex_sell_interest svdex_affiliation svdex_manager].freeze
 
     RANGES = { "under_1m" => [nil, 1_000_000], "1m_10m" => [1_000_000, 10_000_000], "10m_100m" => [10_000_000, 100_000_000], "100m_1b" => [100_000_000, 1_000_000_000], "over_1b" => [1_000_000_000, nil], "undisclosed" => nil }.freeze
 
     def self.validate_filters!(params)
       filters = params.stringify_keys.reject { |_key, value| value.blank? }
+      validate_fund_filters!(filters["svdex_affiliation"], filters["svdex_manager"])
       %w[svdex_funding svdex_valuation svdex_fund_size svdex_aum svdex_buy_interest svdex_sell_interest].each do |key|
         raise Discourse::InvalidParameters.new(key) if filters[key] && !RANGES.key?(filters[key])
       end
@@ -94,26 +134,75 @@ module DiscourseSvdex
         raise Discourse::InvalidParameters.new(:svdex_sector) unless value.to_s.match?(/\A[0-9]+\z/) && group&.tags&.exists?(id: value.to_i)
         filters["svdex_sector"] = value.to_i
       end
-      if filters["svdex_stage"] && !(STAGES + ["undisclosed"]).include?(filters["svdex_stage"])
+      if filters["svdex_stage"] && !(STAGES + STAGE_FILTER_GROUPS.keys + ["undisclosed"]).include?(filters["svdex_stage"])
         raise Discourse::InvalidParameters.new(:svdex_stage)
       end
-      if filters["svdex_location"] && filters["svdex_location"] != "undisclosed"
-        filters["svdex_location"] = validate!("headquarters_country", filters["svdex_location"])
+      { "svdex_location" => "headquarters_country", "svdex_strategy" => "strategy_focus" }.each do |filter, field|
+        if filters[filter] && filters[filter] != "undisclosed"
+          filters[filter] = validate!(field, filters[filter])
+        end
       end
       if filters["svdex_open"] && !%w[yes no undisclosed].include?(filters["svdex_open"])
         raise Discourse::InvalidParameters.new(:svdex_open)
       end
-      if filters["svdex_type"] && !%w[company spv].include?(filters["svdex_type"])
+      if filters["svdex_type"] && !%w[company spv fund_manager fund].include?(filters["svdex_type"])
         raise Discourse::InvalidParameters.new(:svdex_type)
       end
       filters
     end
 
+    def self.validate_fund_filters!(affiliation, manager_id)
+      raise Discourse::InvalidParameters.new(:svdex_affiliation) if affiliation.present? && affiliation != "svdex"
+      if manager_id.present? && !manager_id.to_s.match?(/\A[1-9]\d{0,14}\z/)
+        raise Discourse::InvalidParameters.new(:svdex_manager)
+      end
+    end
+
+    def self.fund_accounts(guardian)
+      companies = Group.find_by(name: SiteSetting.svdex_companies_group_name)
+      funds = Group.find_by(name: SiteSetting.svdex_funds_group_name)
+      return User.none unless companies && funds && guardian.can_see_group_and_members?(companies)
+
+      companies.users.where(id: funds.users.select(:id), active: true, staged: false, admin: false, moderator: false)
+    end
+
+    def self.managed_fund_account_ids(manager_id, guardian)
+      manager = User.find_by(id: manager_id, active: true, staged: false)
+      return [] unless manager && company?(manager) && guardian.can_see_profile?(manager)
+      return [] if manager.groups.where(name: SiteSetting.svdex_funds_group_name).exists?
+
+      field = FIELDS.fetch("related_entities")
+      accounts = fund_accounts(guardian).where(id: UserCustomField.where(name: field).select(:user_id))
+      visible_ids = accounts.includes(:user_option, :user_stat).filter_map { |fund| fund.id if guardian.can_see_profile?(fund) }
+      fields = User.custom_fields_for_ids(visible_ids, [field])
+      fields.filter_map do |id, values|
+        id if Array(values[field]).any? { |entry| entry.is_a?(Hash) && entry["role"] == "Manager" && entry["user_id"].to_i == manager.id }
+      end
+    end
+
+    def self.fund_manager_references(user, guardian)
+      manager_ids = Array(user.custom_fields[FIELDS.fetch("related_entities")]).filter_map do |entry|
+        entry["user_id"] if entry.is_a?(Hash) && entry["role"] == "Manager"
+      end
+      group = Group.find_by(name: SiteSetting.svdex_companies_group_name)
+      return [] unless group && guardian.can_see_group_and_members?(group)
+
+      group.users.where(id: manager_ids, active: true, staged: false, admin: false, moderator: false)
+        .where.not(id: fund_accounts(guardian).select(:id)).includes(:user_option, :user_stat).filter_map do |manager|
+          { name: manager.name.presence || manager.username, url: "#{manager.relative_url}/summary" } if guardian.can_see_profile?(manager)
+        end
+    end
+
     def self.location_options(guardian)
-      field = FIELDS.fetch("headquarters_country")
+      public_fact_options(guardian, "headquarters_country")
+    end
+
+    def self.public_fact_options(guardian, key, kind: nil)
+      field = FIELDS.fetch(key)
       users = User.joins(:groups).where(groups: { name: SiteSetting.svdex_companies_group_name })
         .where(id: UserCustomField.where(name: field).where.not(value: [nil, ""]).select(:user_id))
         .includes(:user_option, :user_stat)
+      users = users.where(id: fund_accounts(guardian).select(:id)) if kind == "funds"
       visible = users.select { |user| guardian.can_see_profile?(user) }
       User.custom_fields_for_ids(visible.map(&:id), [field]).values.filter_map { |fields| fields[field].presence }.uniq.sort_by(&:downcase)
     end
@@ -123,24 +212,37 @@ module DiscourseSvdex
         range = filters["svdex_#{side}_interest"]
         items = InterestIndication.filter_items(items, side, range, guardian) if range
       end
+      funds = GroupUser.where(group_id: Group.where(name: SiteSetting.svdex_funds_group_name).select(:id)).select(:user_id)
       if filters["kind"] && filters["kind"] != "all"
-        funds = GroupUser.where(group_id: Group.where(name: SiteSetting.svdex_funds_group_name).select(:id)).select(:user_id)
         items = filters["kind"] == "funds" ? items.where(user_id: funds) : items.where.not(user_id: funds)
       end
-      if filters["svdex_type"]
-        spvs = UserCustomField.where(name: FIELDS.fetch("entity_type"), value: "spv").select(:user_id)
-        items = filters["svdex_type"] == "spv" ? items.where(user_id: spvs) : items.where.not(user_id: spvs)
+      if filters["svdex_affiliation"]
+        affiliated = UserCustomField.where(name: FIELDS.fetch("svdex_affiliated"), value: "t").select(:user_id)
+        items = items.where(user_id: funds).where(user_id: affiliated)
+      end
+      if filters["svdex_manager"]
+        items = items.where(user_id: managed_fund_account_ids(filters["svdex_manager"], guardian))
+      end
+      types = UserCustomField.where(name: FIELDS.fetch("entity_type"))
+      case filters["svdex_type"]
+      when "fund"
+        items = items.where(user_id: funds)
+      when "company"
+        items = items.where.not(user_id: funds).where.not(user_id: types.where(value: %w[spv fund_manager]).select(:user_id))
+      when "spv", "fund_manager"
+        items = items.where(user_id: types.where(value: filters["svdex_type"]).select(:user_id))
       end
       if filters["svdex_sector"]
         items = items.where(user_id: UserCustomField.where(name: FIELDS.fetch("sector_tag_id"), value: filters["svdex_sector"].to_s).select(:user_id))
       end
-      { "svdex_stage" => "stage", "svdex_location" => "headquarters_country" }.each do |filter, key|
+      { "svdex_stage" => "stage", "svdex_strategy" => "strategy_focus", "svdex_location" => "headquarters_country" }.each do |filter, key|
         next unless filters[filter]
         present = UserCustomField.where(name: FIELDS.fetch(key)).where.not(value: [nil, ""])
         items = if filters[filter] == "undisclosed"
           items.where.not(user_id: present.select(:user_id))
         else
-          items.where(user_id: present.where(value: filters[filter]).select(:user_id))
+          values = filter == "svdex_stage" ? stage_filter_values(filters[filter]) : filters[filter]
+          items.where(user_id: present.where(value: values).select(:user_id))
         end
       end
       if filters["svdex_open"]
@@ -173,7 +275,8 @@ module DiscourseSvdex
     def self.offering_scope(guardian)
       category = Category.find_by(id: SiteSetting.svdex_listings_category_id)
       return Topic.none unless category && guardian.can_see?(category)
-      Topic.visible.secured(guardian).listable_topics.where(category_id: DiscourseSvdex.offering_category_ids, archetype: Archetype.default).where.not(id: Category.where(id: DiscourseSvdex.offering_category_ids).where.not(topic_id: nil).select(:topic_id))
+      scope = Topic.visible.secured(guardian).listable_topics.where(category_id: DiscourseSvdex.offering_category_ids, archetype: Archetype.default).where.not(id: Category.where(id: DiscourseSvdex.offering_category_ids).where.not(topic_id: nil).select(:topic_id))
+      DealVisibility.classified_offerings(scope)
     end
 
     # Called once for the native directory page, not once per company. Counts
@@ -249,12 +352,19 @@ module DiscourseSvdex
         catalog = options.delete(:svdex_catalog)
         @svdex_people_directory = catalog == "people" && options[:group_name] == SiteSetting.svdex_people_group_name
         @svdex_filters = options.delete(:svdex_filters) || {}
+        @svdex_screener = options.delete(:svdex_screener)
         @svdex_company_directory = catalog == "companies" && options[:group_name] == SiteSetting.svdex_companies_group_name
         # Business facts are current company facts, not weekly activity totals.
         options[:period_type] = DirectoryItem.period_types[:all] if @svdex_company_directory
         result = super(**options)
         if @svdex_company_directory
           CompanyDirectory.populate(result.items.map(&:user), guardian)
+          if @svdex_screener
+            result.items.each do |item|
+              details = item.user.svdex_company_directory_details
+              details.merge!(@svdex_company_market.fetch(item.user_id, { interest_totals: {} }))
+            end
+          end
         elsif @svdex_people_directory
           PeopleDirectory.populate(result.items.map(&:user), guardian)
         else
@@ -266,6 +376,8 @@ module DiscourseSvdex
         @svdex_people_directory = false
         @svdex_people_filters = {}
         @svdex_company_directory = false
+        @svdex_screener = false
+        @svdex_company_market = nil
         @svdex_filters = {}
         @svdex_visible_company_user_ids = nil
         @svdex_member_organizations = nil
@@ -311,7 +423,10 @@ module DiscourseSvdex
           items = PeopleDirectory.filter_items(items, @svdex_people_filters, guardian)
           visible_ids = User.where(id: items.select(:user_id)).includes(:user_option, :user_stat)
             .select { |person| guardian.can_see_profile?(person) }.map(&:id)
+          visible_ids = PeopleDirectory.filter_range_ids(visible_ids, @svdex_people_filters)
           items = items.where(user_id: visible_ids)
+          field = PeopleDirectory::SORT_FIELDS[requested_order]
+          return PeopleDirectory.sort_items(items, visible_ids, field, ascending) if field
         end
         if @svdex_people_directory && requested_order == "username"
           return items.joins(:user).order(Arel.sql("LOWER(BTRIM(users.name)) #{ascending ? 'ASC' : 'DESC'}"), id: :asc)
@@ -328,7 +443,14 @@ module DiscourseSvdex
             items = items.where(user_id: visible_company_user_ids(items))
           end
           items = items.joins(:user).where(users: { admin: false, moderator: false })
-          items = CompanyDirectory.filter_items(items, @svdex_filters, guardian)
+          filters = @svdex_filters
+          if @svdex_screener
+            @svdex_company_market = CompanyMarket.new(guardian).accounts(visible_company_user_ids(items))
+            items, filters = filter_company_market(items, filters)
+            ordered = order_company_market(items, requested_order, ascending)
+            return CompanyDirectory.filter_items(ordered, filters, guardian) if ordered
+          end
+          items = CompanyDirectory.filter_items(items, filters, guardian)
         end
         if @svdex_company_directory && requested_order == "username"
           # Company pages display real company names, with username fallback.
@@ -347,6 +469,55 @@ module DiscourseSvdex
         amount = "CASE WHEN directory_items.user_id IN (#{visible_ids.join(',')}) AND company_amount.value ~ '^[0-9]{1,16}$' THEN company_amount.value::bigint END"
         items.joins("LEFT JOIN user_custom_fields company_amount ON company_amount.user_id = directory_items.user_id AND company_amount.name = #{quoted}")
           .order(Arel.sql("#{amount} #{ascending ? 'ASC' : 'DESC'} NULLS LAST"), :id => :asc)
+      end
+
+      def filter_company_market(items, filters)
+        filters = filters.dup
+        if %w[yes no].include?(filters["svdex_open"])
+          open = filters.delete("svdex_open") == "yes"
+          ids = @svdex_company_market.filter_map { |id, record| id if record[:open_offering] == open }
+          items = items.where(user_id: ids)
+        end
+        %w[buy sell].each do |side|
+          range = filters.delete("svdex_#{side}_interest")
+          next unless range
+          raise Discourse::InvalidAccess unless InterestIndication.totals_visible?(guardian)
+          min, max = CompanyDirectory::RANGES.fetch(range)
+          ids = @svdex_company_market.filter_map do |id, record|
+            amount = record[:interest_totals][side]&.to_i
+            match = range == "undisclosed" ? amount.nil? : amount && (!min || amount >= min * 100) && (!max || amount < max * 100)
+            id if match
+          end
+          items = items.where(user_id: ids)
+        end
+        [items, filters]
+      end
+
+      def order_company_market(items, order, ascending)
+        direction = ascending ? "ASC" : "DESC"
+        case order
+        when "svdex_market"
+          ranks = @svdex_company_market.transform_values { |record| CompanyMarket.rank(record) }
+          activity = @svdex_company_market.transform_values { |record| record[:market_activity_at] if CompanyMarket.rank(record).positive? }
+          name = "LOWER(COALESCE(NULLIF(BTRIM(users.name), ''), users.username))"
+          items.order(Arel.sql("#{market_projection(ranks, 'integer')} #{direction} NULLS LAST"),
+            Arel.sql("#{market_projection(activity, 'timestamp')} DESC NULLS LAST"), Arel.sql(name), id: :asc)
+        when "svdex_buy_interest", "svdex_sell_interest"
+          side = order == "svdex_sell_interest" ? "sell" : "buy"
+          raise Discourse::InvalidAccess unless InterestIndication.totals_visible?(guardian)
+          amounts = @svdex_company_market.transform_values { |record| record[:interest_totals][side] }
+          projection = market_projection(amounts, "numeric")
+          items.order(Arel.sql("#{projection} #{direction} NULLS LAST"), id: :asc)
+        when "svdex_market_activity"
+          activity = @svdex_company_market.transform_values { |record| record[:market_activity_at] }
+          items.order(Arel.sql("#{market_projection(activity, 'timestamp')} #{direction} NULLS LAST"), id: :asc)
+        end
+      end
+
+      def market_projection(values, sql_type)
+        connection = ActiveRecord::Base.connection
+        cases = values.filter_map { |id, value| "WHEN #{Integer(id)} THEN #{connection.quote(value)}" unless value.nil? }
+        cases.empty? ? "NULL::#{sql_type}" : "(CASE directory_items.user_id #{cases.join(' ')} END)::#{sql_type}"
       end
     end
   end

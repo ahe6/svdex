@@ -1,53 +1,85 @@
 import { service } from "@ember/service";
 import Component from "@glimmer/component";
-import { hash, fn } from "@ember/helper";
-import ComboBox from "discourse/select-kit/components/combo-box";
+import { fn, get } from "@ember/helper";
+import { action } from "@ember/object";
+import CompanySort from "./svdex-company-sort.gjs";
+import FilterFacet from "./svdex-filter-facet.gjs";
+import { COMPANY_FILTER_KEYS, MONEY_RANGES, OPEN_OFFERING_OPTIONS } from "../lib/svdex-company-filters";
+import DButton from "discourse/ui-kit/d-button";
+import FilterGroup from "./svdex-filter-group.gjs";
 
-import { MONEY_RANGES, OPEN_OFFERING_OPTIONS } from "../lib/svdex-company-filters";
+const ENTITY_TYPES = [
+  { id: "company", name: "Company" },
+  { id: "fund_manager", name: "Fund manager" },
+  { id: "fund", name: "Fund vehicle" },
+  { id: "spv", name: "SPV" },
+];
 
 export default class CompanyFilterFields extends Component {
   @service siteSettings;
   @service currentUser;
-  get interestVisible() { return this.siteSettings.svdex_interest_enabled && (this.siteSettings.svdex_interest_public_totals || (this.currentUser?.staff && this.siteSettings.svdex_interest_staff_preview)); }
-  get ranges() { return MONEY_RANGES; }
-  get openOptions() { return OPEN_OFFERING_OPTIONS; }
-  get sector() { return !this.args.controller.isFund && (!this.args.field || this.args.field === "svdex_sector"); }
-  get funding() { return !this.args.controller.isFund && (!this.args.field || this.args.field === "svdex_funding"); }
-  get valuation() { return !this.args.controller.isFund && (!this.args.field || this.args.field === "svdex_valuation"); }
-  get entityTypes() { return [{id:"company", name:"Company"}, {id:"spv", name:"SPV"}]; }
+  @service site;
+  get stageFirst() { return this.site.mobileView && this.args.controller.screener && !this.args.controller.isFund; }
+
+  get values() {
+    const controller = this.args.controller;
+    const values = Object.fromEntries(COMPANY_FILTER_KEYS.map(key => [key, controller[key]]));
+    return { ...values, svdex_sector: Number(controller.svdex_sector) || null };
+  }
+  @action change(key, value) { this.args.controller.changeCompanyFilter(key, value); }
+
+  get interestVisible() {
+    return this.siteSettings.svdex_interest_enabled &&
+      (this.siteSettings.svdex_interest_public_totals || (this.currentUser?.staff && this.siteSettings.svdex_interest_staff_preview));
+  }
+
+  get fields() {
+    const controller = this.args.controller;
+    const fields = controller.isFund
+      ? [
+        { key: "svdex_aum", label: "AUM", choices: MONEY_RANGES },
+        { key: "svdex_location", label: "Location", choices: controller.locations, dropdown: true, filterable: true },
+      ]
+      : [
+        { key: "svdex_valuation", label: "Last valuation", choices: MONEY_RANGES },
+        { key: "svdex_type", label: "Entity type", choices: ENTITY_TYPES },
+        { key: "svdex_funding", label: "Total funding", choices: MONEY_RANGES, dropdown: true },
+      ];
+    if (!controller.isFund && !this.stageFirst) fields.push({ key: "svdex_stage", label: "Stage", choices: controller.stages });
+    if (controller.isFund && controller.kind !== "funds") {
+      fields.unshift({ key: "svdex_type", label: "Entity type", choices: ENTITY_TYPES });
+    }
+    if (this.interestVisible) {
+      fields.push({ key: "svdex_buy_interest", label: "Buy interest", choices: MONEY_RANGES, dropdown: true });
+      if (controller.screener && !controller.isFund) fields.push({ key: "svdex_sell_interest", label: "Sell interest", choices: MONEY_RANGES, dropdown: true });
+    }
+    return fields;
+  }
+
   <template>
-    <div class="svdex-company-filter-fields">
-      {{#if this.sector}}
-        <label for="svdex-company-filter-sector">Sector</label>
-        <ComboBox @id="svdex-company-filter-sector" @content={{@controller.sectors}} @value={{@values.svdex_sector}} @onChange={{fn @onChange "svdex_sector"}} @options={{hash none="svdex.company.all_sectors" clearable=true}} />
-      {{/if}}
-      {{#if this.funding}}
-        <label for="svdex-company-filter-funding">Total funding</label>
-        <ComboBox @id="svdex-company-filter-funding" @content={{this.ranges}} @value={{@values.svdex_funding}} @onChange={{fn @onChange "svdex_funding"}} @options={{hash none="svdex.company.all_values" clearable=true}} />
-      {{/if}}
-      {{#if this.valuation}}
-        <label for="svdex-company-filter-valuation">Last valuation</label>
-        <ComboBox @id="svdex-company-filter-valuation" @content={{this.ranges}} @value={{@values.svdex_valuation}} @onChange={{fn @onChange "svdex_valuation"}} @options={{hash none="svdex.company.all_values" clearable=true}} />
-      {{/if}}
-      {{#unless @field}}
-        {{#if this.interestVisible}}<label for="svdex-company-filter-buy-interest">Buy interest</label>
-        <ComboBox @id="svdex-company-filter-buy-interest" @content={{this.ranges}} @value={{@values.svdex_buy_interest}} @onChange={{fn @onChange "svdex_buy_interest"}} @options={{hash none="svdex.company.all_values" clearable=true}} />
-        <label for="svdex-company-filter-sell-interest">Sell interest</label>
-        <ComboBox @id="svdex-company-filter-sell-interest" @content={{this.ranges}} @value={{@values.svdex_sell_interest}} @onChange={{fn @onChange "svdex_sell_interest"}} @options={{hash none="svdex.company.all_values" clearable=true}} />{{/if}}
-        {{#if @controller.isFund}}
-          <label for="svdex-company-filter-aum">AUM</label>
-          <ComboBox @id="svdex-company-filter-aum" @content={{this.ranges}} @value={{@values.svdex_aum}} @onChange={{fn @onChange "svdex_aum"}} @options={{hash none="svdex.company.all_values" clearable=true}} />
-        {{else}}
-          <label for="svdex-company-filter-type">Entity type</label>
-          <ComboBox @id="svdex-company-filter-type" @content={{this.entityTypes}} @value={{@values.svdex_type}} @onChange={{fn @onChange "svdex_type"}} @options={{hash none="svdex.company.any" clearable=true}} />
-        {{/if}}
-        {{#unless @controller.isFund}}<label for="svdex-company-filter-stage">Stage</label>
-        <ComboBox @id="svdex-company-filter-stage" @content={{@controller.stages}} @value={{@values.svdex_stage}} @onChange={{fn @onChange "svdex_stage"}} @options={{hash none="svdex.company.all_stages" clearable=true}} />{{/unless}}
-        <label for="svdex-company-filter-location">Location</label>
-        <ComboBox @id="svdex-company-filter-location" @content={{@controller.locations}} @value={{@values.svdex_location}} @onChange={{fn @onChange "svdex_location"}} @options={{hash none="svdex.company.all_locations" clearable=true}} />
-        <label for="svdex-company-filter-open">Open offerings</label>
-        <ComboBox @id="svdex-company-filter-open" @content={{this.openOptions}} @value={{@values.svdex_open}} @onChange={{fn @onChange "svdex_open"}} @options={{hash none="svdex.company.any" clearable=true}} />
-      {{/unless}}
-    </div>
+    {{#if this.values.svdex_manager}}
+      <FilterGroup @label="Fund manager">
+        <DButton class="btn-flat" @translatedLabel="Show all managers" @icon="xmark" @action={{fn this.change "svdex_manager" null}} />
+      </FilterGroup>
+    {{/if}}
+    {{#if this.stageFirst}}
+      <FilterFacet @label="Stage" @choices={{@controller.stages}} @value={{this.values.svdex_stage}}
+        @onChange={{fn this.change "svdex_stage"}} @filterable={{true}} />
+    {{/if}}
+    {{#if @controller.isFund}}
+      <FilterFacet @label="Strategy" @choices={{@controller.strategies}} @value={{this.values.svdex_strategy}}
+        @onChange={{fn this.change "svdex_strategy"}} @dropdown={{true}} @filterable={{true}} />
+    {{else}}
+      <FilterFacet @label="Sector" @choices={{@controller.sectors}} @value={{this.values.svdex_sector}}
+        @onChange={{fn this.change "svdex_sector"}} @dropdown={{true}} @filterable={{true}} />
+    {{/if}}
+    <FilterFacet @label="Open offerings" @choices={{OPEN_OFFERING_OPTIONS}} @value={{this.values.svdex_open}}
+      @onChange={{fn this.change "svdex_open"}} />
+    <CompanySort @kind={{if @controller.isFund "funds" @controller.kind}} @order={{@controller.order}} @asc={{@controller.asc}}
+      @onChange={{@controller.updateOrderAndAsc}} @screener={{@controller.screener}} />
+    {{#each this.fields as |field|}}
+      <FilterFacet @label={{field.label}} @choices={{field.choices}} @value={{get this.values field.key}}
+        @onChange={{fn this.change field.key}} @dropdown={{field.dropdown}} @filterable={{or field.filterable (not field.dropdown)}} />
+    {{/each}}
   </template>
 }

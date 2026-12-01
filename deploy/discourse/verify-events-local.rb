@@ -11,7 +11,6 @@ assert!(SiteSetting.discourse_events_enabled && SiteSetting.discourse_post_event
 assert!(SiteSetting.discourse_post_event_allowed_on_groups_map.sort == [1, 2, 10], "signed-in members can create native events")
 events = Category.find(SiteSetting.svdex_events_category_id)
 assert!(!events.read_restricted? && SiteSetting.calendar_upcoming_events_default_category.to_i == events.id, "calendar defaults to the public Events category")
-assert!(!DiscourseSvdex.home_category_ids.include?(events.id), "community events stay out of Home's default feed")
 actor = User.find_by!(username: "svdex")
 assert!(actor.guardian.can_create_discourse_post_event?, "staff can create native events")
 
@@ -24,11 +23,19 @@ Post.transaction do
   start = 3.days.from_now.in_time_zone("Asia/Shanghai").change(hour: 17, min: 0, sec: 0)
   raw = "Community questions and research discussion.\n\n[event start=\"#{start.strftime('%Y-%m-%d %H:%M')}\" timezone=\"Asia/Shanghai\" status=\"public\"]\n[/event]"
   public_post = PostCreator.create!(actor, title: "Community event #{SecureRandom.hex(6)}", raw: raw, category: events.id, tags: ["community"], skip_jobs: true)
-  private_post = PostCreator.create!(actor, title: "Private event #{SecureRandom.hex(6)}", raw: raw, category: SiteSetting.svdex_private_offerings_category_id, tags: %w[svdex finance], skip_jobs: true)
+  private_post = PostCreator.create!(actor, title: "Private event #{SecureRandom.hex(6)}", raw: raw, category: SiteSetting.svdex_private_offerings_category_id, tags: %w[svdex finance 506b], skip_jobs: true)
+  standalone_post = PostCreator.create!(actor, title: "External event #{SecureRandom.hex(6)}",
+    raw: raw.sub('status="public"', 'status="standalone"'), category: events.id, skip_jobs: true)
+  invitation_post = PostCreator.create!(actor, title: "Invited event #{SecureRandom.hex(6)}",
+    raw: raw.sub('status="public"', 'status="private"'), category: events.id, skip_jobs: true)
   assert!(public_post.reload.event && private_post.reload.event, "native event blocks persist through ordinary topic creation")
+  public_post.event.update!(location: "Test venue, Palo Alto")
+  private_post.event.update!(location: "Restricted category venue")
+  standalone_post.event.update!(location: "https://example.invalid/event")
+  invitation_post.event.update!(location: "Invitation-only venue")
   # The native after_commit callback creates occurrences in normal operation.
   # This verification rolls back, so materialize those same native date records.
-  [public_post, private_post].each { |post| post.event.event_dates.create!(starts_at: start.utc, ends_at: start.utc + 1.hour) }
+  [public_post, private_post, standalone_post, invitation_post].each { |post| post.event.event_dates.create!(starts_at: start.utc, ends_at: start.utc + 1.hour) }
   assert!(public_post.event.original_starts_at == start.utc, "native event timezone is preserved")
   guest = ActionDispatch::Integration::Session.new(Rails.application)
   guest.host! "localhost"
@@ -41,6 +48,22 @@ Post.transaction do
   assert!(guest.response.status == 200 && guest.response.body.include?(public_post.topic.title) && !guest.response.body.include?(private_post.topic.title), "calendar export preserves private-category access controls")
   guest.get "/discourse-post-event/events/#{private_post.id}.json"
   assert!([403, 404].include?(guest.response.status), "direct private event details remain protected")
+  event_rows = lambda do
+    guest.get "#{events.url}/l/latest.json"
+    assert!(guest.response.status == 200, "Events list loads for guests")
+    guest.response.parsed_body.fetch("topic_list").fetch("topics").index_by { |item| item.fetch("id") }
+  end
+  rows = event_rows.call
+  assert!(rows.fetch(public_post.topic_id)["svdex_event_going_count"] == 0, "onsite RSVP counts distinguish a known zero")
+  assert!(!rows.fetch(standalone_post.topic_id).key?("svdex_event_going_count"), "standalone events have no public RSVP count")
+  assert!(!rows.fetch(invitation_post.topic_id).key?("svdex_event_going_count"), "guest cannot see restricted event counts")
+  guest.get "/listings/event-locations.json"
+  locations = guest.response.parsed_body.fetch("locations")
+  assert!(locations.include?("Test venue, Palo Alto") && locations.include?("Online"), "public event locations include physical venues and normalize links")
+  assert!((locations & ["Restricted category venue", "Invitation-only venue", "https://example.invalid/event"]).empty?, "location choices omit private venues and meeting URLs")
+  guest.get "#{events.url}/l/latest.json", params: { svdex_event_location: "Test venue, Palo Alto" }
+  matching_ids = guest.response.parsed_body.fetch("topic_list").fetch("topics").pluck("id")
+  assert!(matching_ids == [public_post.topic_id], "location filters events before pagination")
 
   app = ActionDispatch::Integration::Session.new(Rails.application)
   app.host! "localhost"
@@ -50,6 +73,7 @@ Post.transaction do
   assert!(app.response.status == 200, "ordinary event participant can log in")
   app.post "/discourse-post-event/events/#{public_post.id}/invitees", params: { invitee: { status: "going" } }, headers: headers
   assert!(app.response.status == 200 && DiscourseEvents::Events::Invitee.exists?(post_id: public_post.id, user_id: member.id, status: DiscourseEvents::Events::Invitee.statuses[:going]), "ordinary members can RSVP to public events")
+  assert!(event_rows.call.fetch(public_post.topic_id)["svdex_event_going_count"] == 1, "Going count reflects native RSVPs")
   member.user_option.update!(event_reminder_preference: "personal_message")
   before_messages = Topic.private_messages_for_user(member).count
   Jobs::DiscoursePostEventSendReminder.new.execute(event_id: public_post.id, reminder: "1.days")

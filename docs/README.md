@@ -1,32 +1,28 @@
-# Documentation
+# SVDEX documentation
 
-## Start here
+Use the running app to see what users see. Use the current code and tests to
+trace why it behaves that way. Local, staging and production can run different
+revisions or settings, so identify the environment before drawing conclusions.
+The backlog records proposed changes and decisions. The archive preserves what
+a specific review or release found at the time.
 
-- [Project setup](../README.md) and [contributing](../CONTRIBUTING.md)
-- [Your first contribution: setup, edit, test and troubleshoot](first-contribution.md)
-- [Current product behavior](product.md)
-- [Engineering review and active findings — November 19](engineering-review-2026-11-19.md)
-- [Refactoring map and batch order](refactoring-plan.md)
-- [Source boundaries, checks and upstream upgrades](discourse-maintenance.md)
-- [Local and remote development operations](operations.md)
-- [Cloud editing, browser reports and PR previews](cloud-development.md)
+## Start with the task
 
-## Runtime and release
+| Task | Start here |
+| --- | --- |
+| Run or edit the app | [Project setup](../README.md#develop-locally), [first contribution](first-contribution.md) |
+| Find the code behind a feature | [Product and code map](product.md), [Discourse maintenance](discourse-maintenance.md) |
+| See what to fix next | [Review backlog](review-backlog.md) |
+| Run checks or work remotely | [Local operations](operations.md), [cloud development](cloud-development.md) |
+| Prepare or recover a release | [Staging](../deploy/discourse/STAGING.md), [production](../deploy/discourse/PRODUCTION.md) |
+| Read an old decision, test run or release record | [Historical notes](history/README.md) |
 
-- [Backend plugin](../deploy/discourse/plugins/discourse-svdex/README.md)
-- [Appearance and sidebar](../frontend/discourse-appearance/README.md)
-- [Company/fund data](../deploy/discourse/company-directory.md)
-- [Production operations](../deploy/discourse/PRODUCTION.md)
-- [Staging isolation and release promotion](../deploy/discourse/STAGING.md)
-- [Release verification and recovery exercise](release-verification.md)
-- [Frontend visual review — November 15](visual-review-2026-11-15.md)
-- [Native policy publishing](../deploy/discourse/site-pages/README.md)
-- [Managed-hosting portability](hosting-portability.md)
-- [Security reporting](../SECURITY.md), [license](../LICENSE) and [third-party notices](../THIRD_PARTY_NOTICES.md)
+## Look up a specific workflow
 
-## Source distribution
-
-This repository starts with a clean active-source snapshot. It does not include
-production data or credentials, historical research captures, retired applications
-or private operational history. The deployment tooling is source code, not access
-to SVDEX's infrastructure. Contributors can work locally without cloud accounts.
+- Directory data and reviewed contributions: [directory formats](../directory/README.md),
+  [company corrections](company-catalog.md), [public content sync](public-content-sync.md).
+- Experiments: [independent profiles](independent-company-prototype.md).
+- Financial and access boundaries: [server plugin](../deploy/discourse/plugins/discourse-svdex/README.md),
+  [capacity reviews](interest-verification.md), [protected attachments](secure-uploads.md).
+- [Public dataset operations](public-dataset.md), [appearance](../frontend/discourse-appearance/README.md),
+  [policy publishing](../deploy/discourse/site-pages/README.md), and [security reporting](../SECURITY.md).

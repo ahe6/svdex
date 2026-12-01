@@ -7,6 +7,7 @@ module SvdexNativeDefaults
     events: {
       discourse_events_enabled: true,
       discourse_post_event_enabled: true,
+      calendar_upcoming_events_default_view: "week",
       enable_improved_event_reminders: true,
       sidebar_show_upcoming_events: false,
     }.freeze,

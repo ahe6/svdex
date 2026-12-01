@@ -1,11 +1,14 @@
 import { usesSectorFilter, isOverviewDirectory } from "../lib/svdex-sector-navigation";
 import { isOfferingCategory } from "../lib/svdex-offering-categories";
+import { isEventsCategory, isUntabbedCategory } from "../lib/svdex-feed-views";
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import { action } from "@ember/object";
-import HomeFiltersModal from "./svdex-home-filters-modal.gjs";
+import CategoryFiltersModal from "./svdex-category-filters-modal.gjs";
+import ListingFiltersModal from "./svdex-listing-filters-modal.gjs";
 import { activeFilterCount } from "../lib/svdex-mobile-filters";
-import { isProductCatalog, productFilterValue } from "../lib/svdex-products";
+import { dealFilterCount, dealFilters } from "../lib/svdex-deal-filters";
 import FilterTrigger from "./svdex-filter-trigger.gjs";
 
 export default class ListingMobileFilters extends Component {
@@ -13,33 +16,55 @@ export default class ListingMobileFilters extends Component {
   @service router;
   @service site;
   @service siteSettings;
+  @tracked dealFiltersOpen = false;
   get isOffering() {
-    return isOfferingCategory(this.args.outletArgs.category?.id, this.siteSettings);
+    return isOfferingCategory(this.args.outletArgs.category?.id, this.siteSettings, this.site);
   }
   get visible() {
     if (isOverviewDirectory(this.router.currentRouteName) || this.router.currentRouteName?.startsWith("chat")) return false;
     const args = this.args.outletArgs;
-    if (this.siteSettings.tagging_enabled && usesSectorFilter(args.category, args.tag, this.router.currentRouteName, this.siteSettings)) return false;
-    return this.homeFeed || Boolean(args.category || args.tag);
-  }
-  get homeFeed() {
-    const homeFeed = !this.args.outletArgs.category && !this.args.outletArgs.tag &&
-      /^discovery\.(latest|top|overview)(?:\.|$)/.test(this.router.currentRouteName);
-    return homeFeed;
+    if (this.router.currentRouteName?.startsWith("discourse-post-event-upcoming-events")) return false;
+    if (isEventsCategory(args.category, this.siteSettings)) {
+      return this.site.mobileView && this.siteSettings.discourse_post_event_enabled && !this.args.quickToolbar;
+    }
+    const quickToolbar = isUntabbedCategory(args.category, this.siteSettings, this.site);
+    if (quickToolbar !== Boolean(this.args.quickToolbar)) return false;
+    if (this.siteSettings.tagging_enabled && usesSectorFilter(args.category, this.router.currentRouteName)) return false;
+    return Boolean(args.category || args.tag);
   }
   get count() {
-    const typeActive = isProductCatalog(this.args.outletArgs.category?.id, this.siteSettings) && productFilterValue(this.args.outletArgs.category?.id, this.router.currentURL, this.siteSettings) !== "all";
-    return activeFilterCount(this.router.currentRoute?.queryParams, this.args.outletArgs.tag, this.args.outletArgs.additionalTags) + Number(typeActive);
+    if (this.isOffering) return dealFilterCount(dealFilters(this.router.currentURL || "", this.args.outletArgs));
+    const query = this.router.currentRoute?.queryParams;
+    if (isEventsCategory(this.args.outletArgs.category, this.siteSettings)) {
+      return Number(Boolean(query?.svdex_event_location));
+    }
+    return activeFilterCount(query, this.args.outletArgs.tag, this.args.outletArgs.additionalTags);
   }
   get active() { return this.count > 0; }
-  @action open() {
-    this.modal.show(HomeFiltersModal, { model: { ...this.args.outletArgs, isOffering: this.isOffering, homeFeed: this.homeFeed } });
+  get filterContext() { return this.args.outletArgs; }
+
+  @action open(event) {
+    if (this.isOffering) {
+      this.trigger = event?.currentTarget;
+      this.dealFiltersOpen = true;
+    } else {
+      this.modal.show(CategoryFiltersModal, { model: this.filterContext });
+    }
   }
+
+  @action closeDealFilters() {
+    this.dealFiltersOpen = false;
+    this.trigger?.focus();
+  }
+
   <template>
     {{#if this.visible}}
-      <span class={{if this.homeFeed "svdex-mobile-filters svdex-home-filters" "svdex-mobile-filters"}}>
+      <span class="svdex-mobile-filters">
         <FilterTrigger @active={{this.active}} @count={{this.count}} @action={{this.open}} />
       </span>
+      {{#if this.dealFiltersOpen}}
+        <ListingFiltersModal @model={{this.filterContext}} @closeModal={{this.closeDealFilters}} />
+      {{/if}}
     {{/if}}
   </template>
 }

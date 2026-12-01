@@ -25,7 +25,7 @@ User.transaction do
     %i[latest top].each do |filter|
       query = TopicQuery.new(viewer, per_page: 100)
       ids = (filter == :top ? query.list_top_for(:all) : query.list_latest).topics.map(&:id)
-      assert_updates!(ids.include?(update.id) && !ids.include?(independent.id), "Home mixes updates with offerings while excluding independent discussion")
+      assert_updates!(ids.include?(update.id) && ids.include?(independent.id), "Home includes both company updates and independent discussion")
     end
   end
   app = ActionDispatch::Integration::Session.new(Rails.application)

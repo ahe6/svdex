@@ -17,8 +17,10 @@ export default class SectorFilter extends Component {
   @service siteSettings;
   @tracked sectors = [];
   get category() { return this.args.outletArgs.category; }
-  get home() { return !this.category && !this.args.outletArgs.tag; }
-  get visible() { return this.siteSettings.tagging_enabled && usesSectorFilter(this.category, this.args.outletArgs.tag, this.router.currentRouteName, this.siteSettings); }
+  get visible() {
+    const routeName = this.router.currentRouteName;
+    return this.siteSettings.tagging_enabled && usesSectorFilter(this.category, routeName);
+  }
   @action async load() {
     try {
       const result = await ajax("/tag_groups/filter/search.json", { data: { names: ["Sectors"], limit: 1 } });
@@ -33,14 +35,14 @@ export default class SectorFilter extends Component {
   }
   @action change(value) {
     DiscourseURL.routeTo(sectorDestination({ url: this.router.currentURL, category: this.category,
-      mainTag: this.args.outletArgs.tag?.name, sectorNames: this.sectors.map(tag => tag.name), value, home: this.home }));
+      mainTag: this.args.outletArgs.tag?.name, sectorNames: this.sectors.map(tag => tag.name), value }));
   }
   <template>
     {{#if this.visible}}
-      <span class={{if this.home "svdex-mobile-filters svdex-home-filters svdex-sector-control" "svdex-mobile-filters svdex-sector-control"}} {{didInsert this.load}}>
-        <ComboBox class="tag-drop svdex-sector-filter" @content={{this.options}} @value={{this.selected}} @onChange={{this.change}}
-          @options={{hash translatedNone="Filter" headerAriaLabel="Filter" filterable=true clearable=true
-            caretDownIcon="angle-right" caretUpIcon="angle-down" headerComponent=TagDropHeader}} />
+      <span class="svdex-mobile-filters svdex-sector-control" {{didInsert this.load}}>
+        <ComboBox class="tag-drop svdex-sector-filter {{if this.selected 'has-active-filters'}}" @content={{this.options}} @value={{this.selected}} @onChange={{this.change}}
+          @options={{hash translatedNone="Filter" headerAriaLabel="Filters" filterable=true clearable=true
+            caretDownIcon="angle-down" caretUpIcon="angle-up" headerComponent=TagDropHeader}} />
       </span>
     {{/if}}
   </template>

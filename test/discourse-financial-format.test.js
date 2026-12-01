@@ -48,6 +48,7 @@ test('saved financial inputs round-trip exact cents through the supported maximu
 test('full monetary history preserves exact cents and native locale presentation', () => {
   assert.equal(formatUsdCents(Number.MAX_SAFE_INTEGER, 'en-US'), '$90,071,992,547,409.91');
   assert.equal(formatUsdCents(1234567, 'en-US'), '$12,345.67');
+  assert.equal(formatUsdCents('18014398509481982', 'en-US'), '$180,143,985,094,819.82');
   assert.equal(formatUsdCents(10, 'en-US'), '$0.1');
   assert.equal(formatUsdCents(0, 'en-US'), '$0');
   assert.match(formatUsdCents(Number.MAX_SAFE_INTEGER, 'de-DE'), /^90\.071\.992\.547\.409,91\s+\$$/);

@@ -1,18 +1,13 @@
 plugins:
-  svdex_presales_category_id:
-    default: 0
-    type: category
-    client: true
+  svdex_catalog_publishing_enabled:
+    default: false
+  svdex_catalog_proposals_enabled:
+    default: false
   svdex_maintained_accounts_group_name:
     default: "svdex-maintained"
   svdex_people_group_name:
     default: "people"
     client: true
-  svdex_bids_enabled:
-    default: false
-    client: true
-  svdex_bids_staff_preview:
-    default: false
   svdex_interest_enabled:
     default: false
     client: true
@@ -24,10 +19,6 @@ plugins:
     client: true
   svdex_lounge_channel_url:
     default: ""
-    client: true
-  svdex_products_category_id:
-    default: 0
-    type: category
     client: true
   svdex_listings_category_id:
     default: 0
@@ -44,7 +35,6 @@ plugins:
   svdex_private_offerings_category_id:
     default: 0
     type: category
-    client: true
   svdex_public_offerings_category_id:
     default: 0
     type: category

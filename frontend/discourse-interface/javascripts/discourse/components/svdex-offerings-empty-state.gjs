@@ -1,35 +1,40 @@
+import SecuritiesDirectory from "./svdex-securities-directory.gjs";
+import RestrictedDealLink from "./svdex-restricted-deal-link.gjs";
 import { isOfferingCategory } from "../lib/svdex-offering-categories";
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
 import { service } from "@ember/service";
-import DiscourseURL from "discourse/lib/url";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 
 export default class OfferingsEmptyState extends Component {
-  @service router;
+  @service site;
   @service siteSettings;
-  get visible() {
+  @service router;
+  get securitiesDirectory() {
     const { category, model } = this.args.outletArgs;
-    const query = this.router.currentRoute?.queryParams || {};
-    return isOfferingCategory(category?.id, this.siteSettings) &&
-      model?.list?.topics?.length === 0 && Boolean(query.svdex_company || query.svdex_valuation || query.tags || this.args.outletArgs.tag);
+    return Boolean(model?.list) && isOfferingCategory(category?.id, this.siteSettings, this.site);
   }
-  @action clearFilters() {
-    const current = new URL(this.router.currentURL, window.location.origin);
-    const params = current.searchParams;
-    ["svdex_company", "svdex_valuation", "tags", "match_all_tags", "no_tags", "page"].forEach(key => params.delete(key));
-    const sort = current.pathname.match(/\/l\/(latest|top|new|unread|unseen|hot)$/)?.[0] || "";
-    DiscourseURL.routeTo(`${this.args.outletArgs.category.url}${sort}${params.size ? `?${params}` : ""}`);
+  get feedPreview() {
+    const { name, queryParams } = this.router.currentRoute || {};
+    return name === "discovery.latest" && !queryParams?.search && !queryParams?.tags?.length &&
+      !["feedback", "following"].includes(queryParams?.svdex_topics) &&
+      this.args.outletArgs.model?.list?.topic_list?.svdex_has_private_offering_preview;
+  }
+  get emptyFollowing() {
+    const route = this.router.currentRoute;
+    return route?.name === "discovery.latest" && route.queryParams?.svdex_topics === "following" &&
+      this.args.outletArgs.model?.list?.topics?.length === 0;
   }
   <template>
-    {{#if this.visible}}
-      <DEmptyState
-        @title="No offerings match these filters"
-        @body="Try changing the company, sector or valuation filters."
-        @ctaLabel="Clear filters"
-        @ctaAction={{this.clearFilters}}
-      />
+    {{#if this.securitiesDirectory}}
+      <SecuritiesDirectory @list={{@outletArgs.model.list}} @context={{@outletArgs.model}} />
+    {{else if this.emptyFollowing}}
+      <DEmptyState @title="No updates from your follows" @body="Follow companies, funds, and people from their profiles to see new posts here." />
     {{else}}
+      {{#if this.feedPreview}}
+        <div class="svdex-feed-restricted-preview">
+          <RestrictedDealLink @label="Request access to private offerings" @text="Request access to private offerings" />
+        </div>
+      {{/if}}
       {{yield}}
     {{/if}}
   </template>

@@ -22,7 +22,7 @@ assert! [403, 422].include?(app.response.status), "guests cannot create listings
 Post.transaction do
   owner = User.create!(username: "listing_check_#{SecureRandom.hex(3)}", email: "#{SecureRandom.hex(8)}@example.invalid", password: SecureRandom.hex(24), active: true, approved: true, trust_level: 1)
   other = User.create!(username: "listing_other_#{SecureRandom.hex(3)}", email: "#{SecureRandom.hex(8)}@example.invalid", password: SecureRandom.hex(24), active: true, approved: true, trust_level: 1)
-  post = PostCreator.create!(owner, title: "Optical laboratory instruments", raw: "Compact optical instruments for laboratory research and independent testing.", category: category.id, skip_validations: true, skip_jobs: true,
+  post = PostCreator.create!(owner, title: "Optical laboratory instruments", raw: "Compact optical instruments for laboratory research and independent testing.", category: category.id, tags: %w[506c], guardian: Discourse.system_user.guardian, skip_validations: true, skip_jobs: true,
     svdex_summary: "Compact optical instruments for research laboratories", svdex_terms: "USD 8m pre-money", svdex_offering_size: "USD 2m", svdex_minimum: "USD 100")
   topic = post.topic.reload
   source_id = "compat-#{SecureRandom.hex(6)}"

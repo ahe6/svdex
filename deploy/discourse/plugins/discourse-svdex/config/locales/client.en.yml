@@ -16,12 +16,16 @@ en:
     svdex:
       people:
         person: "Person"
-      new_presale: "New pre-sale"
-      new_product: "New product"
-      add_product: "Add product"
+        age: "Age"
+        net_worth: "All-Time Money"
       add_offering: "Add offering"
       new_offering: "New offering"
       company:
+        screener:
+          valuation: "Valuation"
+          buy_interest: "Buy interest"
+          sell_interest: "Sell interest"
+          activity: "Activity"
         buy_interest: "Buy interest"
         sell_interest: "Sell interest"
         company: "Company"

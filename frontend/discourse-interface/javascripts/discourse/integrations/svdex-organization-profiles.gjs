@@ -1,8 +1,9 @@
 import PersonAffiliations from "../components/svdex-person-affiliations.gjs";
 import DiscoveriesSummary from "../components/svdex-discoveries-summary.gjs";
 import DiscoveriesNav from "../components/svdex-discoveries-nav.gjs";
+import InterestVerificationAdmin from "../components/svdex-interest-verification-admin.gjs";
 import DiscoveryAdmin from "../components/svdex-discovery-admin.gjs";
-import InterestActivityNav from "../components/svdex-interest-activity-nav.gjs";
+import DiscoveryReview from "../components/svdex-discovery-review.gjs";
 import CompanyApplication from "../components/svdex-company-application.gjs";
 import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
@@ -57,9 +58,10 @@ export default function registerOrganizationProfiles(api, { settings, router, si
   api.modifyClass("route:user.summary", companySummaryRoute);
   api.renderInOutlet("after-user-name", CompanySummary);
   api.renderInOutlet("admin-user-details", CompanyAdminFields);
-  api.renderInOutlet("user-activity-bottom", InterestActivityNav);
   api.renderInOutlet("user-activity-bottom", DiscoveriesNav);
   api.renderInOutlet("below-user-summary-stats", PersonAffiliations);
   api.renderInOutlet("below-user-summary-stats", DiscoveriesSummary);
   api.renderInOutlet("admin-user-details", DiscoveryAdmin);
+  api.renderInOutlet("above-review-filters", DiscoveryReview);
+  api.renderInOutlet("admin-user-details", InterestVerificationAdmin);
 }

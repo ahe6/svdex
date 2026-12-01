@@ -12,13 +12,15 @@ owner = User.find_by!(username: "svdex")
 raise "Owner category pins missing" unless (primary - owner.secured_sidebar_category_ids).empty?
 app = ActionDispatch::Integration::Session.new(Rails.application)
 app.host! "localhost"
-%w[/categories /all-forums /discussion-forums].each do |path|
+%w[/categories /all-forums].each do |path|
   app.get path
   raise "Directory route failed: #{path}" unless app.response.status == 200
 end
 app.get "/categories.json"
 public_ids = app.response.parsed_body.fetch("category_list").fetch("categories").map { |row| row.fetch("id") }
-raise "Public directory category set changed" unless public_ids.sort == (primary + [SiteSetting.svdex_introductions_category_id.to_i, SiteSetting.svdex_events_category_id.to_i, SiteSetting.svdex_products_category_id.to_i]).sort
+required_ids = primary + [SiteSetting.svdex_introductions_category_id.to_i, SiteSetting.svdex_events_category_id.to_i]
+raise "Public directory is missing a launch category" unless (required_ids - public_ids).empty?
+raise "Public directory exposes a restricted category" if Category.where(id: public_ids, read_restricted: true).exists?
 app.get "/categories_and_latest.json"
 raise "Overview native data failed" unless app.response.status == 200
 rows = app.response.parsed_body.fetch("topic_list").fetch("topics")
@@ -31,7 +33,9 @@ app.get "/tags#{Category.find(SiteSetting.svdex_listings_category_id).url}/#{mai
 raise "Combined native tag query failed" unless app.response.status == 200
 payload = app.response.parsed_body.fetch("topic_list")
 raise "Main tag metadata missing" unless payload.fetch("tags").any? { |tag| tag["id"] == main_tag.id }
-expected_topics = Topic.visible.secured(Guardian.new(nil)).listable_topics.where(category_id: DiscourseSvdex.offering_category_ids).joins(:tags).where(tags: { id: [main_tag.id, sector.id] }).group("topics.id").having("COUNT(DISTINCT tags.id) = 2").pluck(:id)
+secondary_ids = TopicCustomField.where(name: DiscourseSvdex::DEAL_TYPE_FIELD, value: "secondary").select(:topic_id)
+expected_topics = DiscourseSvdex::CompanyDirectory.offering_scope(Guardian.new).where.not(id: secondary_ids).joins(:tags)
+  .where(tags: { id: [main_tag.id, sector.id] }).group("topics.id").having("COUNT(DISTINCT tags.id) = 2").pluck(:id)
 raise "Combined tag query lost matching offerings" unless payload.fetch("topics").map { |row| row["id"] }.sort == expected_topics.sort
 payload.fetch("topics").each do |row|
   actual_tags = Topic.find(row.fetch("id")).tags.pluck(:id)

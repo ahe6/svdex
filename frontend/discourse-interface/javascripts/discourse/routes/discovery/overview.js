@@ -4,5 +4,5 @@ import CategoriesRoute from "discourse/routes/discovery/categories";
 export default class OverviewRoute extends CategoriesRoute {
   templateName = "discovery/overview";
   controllerName = "discovery/overview";
-  titleToken() { return "Overview"; }
+  titleToken() { return "Categories"; }
 }

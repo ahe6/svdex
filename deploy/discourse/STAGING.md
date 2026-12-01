@@ -59,13 +59,18 @@ Install `aws/deploy-staging-release.sh` root-owned at
 `/var/lib/svdex/staging-host` only on that dedicated host. Configure staging DNS to
 its dedicated address. The host helper validates `--staging` bundles and archive
 checksums, builds with the pinned upstream launcher, and keeps credentials/logs
-private. It never invokes the production installer or production upgrade helper.
-Updating that privileged helper remains an operator action.
+private. Existing staging installations use the shared preserving upgrade
+procedure with staging host and isolation checks. Bootstrapping a new staging
+site is a separate path. Updating the installed entry point remains an operator
+action.
 
-Successful previews publish a small host-written `deployments/verified.json` with
-source tree, commit and completion status. Only the production delivery role can
-read this status across environments; it cannot read any staging database or
-password. A failed preview cannot promote code. If staging data breaks during a
+Successful upgrades on an existing staging database publish a host-written
+`deployments/verified.json` with source tree, candidate commit, baseline commit,
+and completion status. Fresh bootstrap and same-candidate reapplication publish
+individual receipts only. Reapplication exercises preservation again and keeps
+the existing proof of an upgrade from a different revision. Only the production
+delivery role can read this status across environments. A failed preview cannot
+promote code. If staging data breaks during a
 schema change, repair or rebuild staging; never restore it over production. No
 production recovery action is triggered by staging failure.
 

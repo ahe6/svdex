@@ -1,8 +1,10 @@
-import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
+import { hash } from "@ember/helper";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DirectorySearchTrigger from "../components/svdex-directory-search-trigger.gjs";
 import PeopleFilters from "../components/svdex-people-filters.gjs";
 import PeopleTable from "../components/svdex-people-table.gjs";
-import AddPerson from "../components/svdex-add-person.gjs";
+import SidebarAction from "../components/svdex-sidebar-action.gjs";
+import AddRecord from "../components/svdex-add-record.gjs";
 import bodyClass from "discourse/helpers/body-class";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import withEventValue from "discourse/helpers/with-event-value";
@@ -17,20 +19,31 @@ export default <template>
     <DLoadMore @action={{@controller.loadMore}} @enabled={{@controller.model.canLoadMore}} @isLoading={{@controller.isLoading}}>
       <div class="container">
         <div class="users-directory directory">
-          <div class="directory-controls">
-            <div class="period-controls"><h2>People</h2></div>
-            <div class="inline-form">
-              <label class="total-rows">{{@controller.peopleCount}}</label>
-              <Input class="filter-name no-blur" placeholder="Search by name" @value={{readonly @controller.nameInput}}
-                {{on "input" (withEventValue @controller.onUsernameFilterChanged)}} />
+          <h1 class="sr-only">People</h1>
+          <div class="directory-controls svdex-filter-bar">
+            <span class="svdex-mobile-list-label list-control-toggle-link-trigger" aria-hidden="true">People</span>
+            <div class="svdex-filter-bar__actions">
+              <SidebarAction @kind="search">
+                <DFilterInput
+                  @containerClass="filter-name svdex-directory-search"
+                  @icons={{hash left="magnifying-glass"}}
+                  @value={{@controller.nameInput}}
+                  @filterAction={{withEventValue @controller.onUsernameFilterChanged}}
+                  class="no-blur"
+                  placeholder="Search by name"
+                  aria-label="Search by name"
+                />
+                <DirectorySearchTrigger @controller={{@controller}} />
+              </SidebarAction>
               <PeopleFilters @controller={{@controller}} />
-              <AddPerson />
+              <SidebarAction @kind="create">
+                <AddRecord @kind="person" />
+              </SidebarAction>
             </div>
           </div>
           <DConditionalLoadingSpinner @condition={{@controller.isLoading}}>
             {{#if @controller.model.content}}
-              <PeopleTable @asc={{@controller.asc}} @items={{@controller.model.content}}
-                @order={{@controller.order}} @updateOrderAndAsc={{@controller.updateOrderAndAsc}} />
+              <PeopleTable @items={{@controller.model.content}} @order={{@controller.order}} @ascending={{@controller.asc}} />
               <DConditionalLoadingSpinner @condition={{@controller.model.loadingMore}} />
             {{else}}
               <DEmptyState @body="No people found." />

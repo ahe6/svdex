@@ -38,7 +38,7 @@ export default class SvdexOverviewTags extends Component {
   }
 
   get overview() {
-    return ["discovery.overview", "discovery.discussion-forums"].includes(this.router.currentRouteName);
+    return this.router.currentRouteName === "discovery.overview";
   }
 
   @action

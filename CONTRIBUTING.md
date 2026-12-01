@@ -6,8 +6,8 @@ For a practical setup/edit/review walkthrough, use
 [your first contribution](docs/first-contribution.md).
 
 SVDEX customizes upstream Discourse using native themes and a server plugin.
-Read [product scope](docs/product.md) and
-[maintenance boundaries](docs/discourse-maintenance.md) before a larger change.
+Use the [product and code map](docs/product.md) to find the affected feature and
+[maintenance boundaries](docs/discourse-maintenance.md) for changes to native integration.
 Work locally; contributors do not need production or cloud access.
 
 1. Create a branch from `main`.
@@ -34,6 +34,11 @@ Product screenshots should use local data. Existing production content is not a
 test fixture. Do not add “demo” or similar labels to the product UI; keep fixture
 identification in setup/test code. Do not copy local financial figures into a
 production release.
+
+On an existing local forum, `scripts/discourse-local.sh browse-content` refreshes
+the connected directory, offering, market, update, and event fixtures. Stop the UI
+watcher before running it and sign in with the local review account to see the
+seeded Messages, Following, and My Listings views.
 
 ## Verification
 
@@ -90,19 +95,6 @@ visual-review accounts on a developer's machine are not test prerequisites.
 For remote edits and PR previews without a local forum, see
 [cloud development](docs/cloud-development.md).
 
-## Remote/cloud development
-
-A dedicated Linux machine with Docker can use the same scripts. The forum and
-Mailpit bind to loopback. Forward ports 4080/4081 privately using your editor's
-remote feature or SSH; keep cloud/editor forwarded ports private. Never expose
-an unreviewed local administrator or captured mail to the Internet. Use a separate
-Docker host/volumes per developer: container names and ports are fixed.
-
-There is no requirement for AWS, Cloudflare, live OAuth credentials, a shared
-development database or a paid hosted workspace. Actual Codespaces/devcontainer
-bootstrap is not yet provided or verified. Discuss those
-separately rather than assuming this is a one-click cloud environment.
-
 ## Reporting
 
 Use public issues for reproducible, nonsensitive bugs or proposals. For private
@@ -122,18 +114,7 @@ Discourse job, then retains a source archive/checksum as a short-lived Actions
 artifact. It does not create a GitHub release, change repository visibility or
 deploy a site. No production secrets are provided to contributor workflows.
 
-Maintainers push trusted candidates to `staging` for an automatic isolated preview,
-review it, then merge the same source into `main`. **Deliver SVDEX production**
-requires successful staging verification and native checks, then deploys without
-another approval click. The dedicated staging branch is replaceable: maintainers
-may use `git push --force-with-lease origin HEAD:staging` when a squash merge means
-the next candidate has a different history. Never force-push main. Contributor
-pull requests never receive either server's
-identity. No AWS access is needed to contribute or run native checks.
-
-Maintainers deploy paired plugin/themes using the preserving production upgrade
-in [production operations](deploy/discourse/PRODUCTION.md). A public source
-archive is not a configured production bundle. Production scripts currently
-protect the SVDEX host specifically; forks need their own reviewed hostname,
-operator/policies, contact/form destinations, email and secrets. Do not weaken
-those guards or point a fork at SVDEX's production accounts to simplify setup.
+Maintainers use [staging](deploy/discourse/STAGING.md) to preview the reviewed
+source and [production operations](deploy/discourse/PRODUCTION.md) for the paired
+plugin/theme release. Contributors can develop and validate locally. Keep cloud
+credentials and production data out of forks, screenshots and test fixtures.

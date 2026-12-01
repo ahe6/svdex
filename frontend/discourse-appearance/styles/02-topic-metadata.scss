@@ -1,78 +1,148 @@
-// Discussion uses its tags for context. Offerings retain the native category
-// label in mixed feeds; dedicated category pages still use core hideCategory.
-.svdex-home-discussion {
-  .link-bottom-line > .badge-category__wrapper,
-  .topic-item-stats__category-tags > .badge-category__wrapper,
-  .bottom-row > .badge-category__wrapper { display: none; }
-}
-
-// Match core category squares without changing tag text or link styling.
-.discourse-tag .svdex-tag-marker {
-  display: inline-block;
-  width: var(--category-badge-size);
-  height: var(--category-badge-size);
-  border-radius: var(--category-badge-border-radius);
-  margin-inline-end: 0.33em;
-}
-
-// One color cue per topic label row. With no visible category, use the first
-// tag; when the category is shown, its native square leads the row instead.
-:is(.topic-list .link-bottom-line, .topic-list .topic-item-stats__category-tags, .latest-topic-list-item .bottom-row, .fps-result .search-category) {
-  .discourse-tags > li:not(:first-child) .svdex-tag-marker { display: none; }
-}
-.topic-list-item:not(.svdex-home-discussion) :is(.link-bottom-line, .topic-item-stats__category-tags):has(> .badge-category__wrapper),
-.latest-topic-list-item:not(.svdex-home-discussion) .bottom-row:has(> .badge-category__wrapper),
-.fps-result .search-category:has(> .badge-category__wrapper) {
-  .svdex-tag-marker { display: none; }
-}
-
-// Separate a visible category from the first tag, using the same punctuation
-// as core's tag-to-tag separators. No comma when the row has no tags.
-:is(.topic-list .link-bottom-line, .topic-list .topic-item-stats__category-tags, .latest-topic-list-item .bottom-row, .fps-result .search-category) {
-  > .badge-category__wrapper:has(~ .discourse-tags li) .badge-category__name::after { content: ","; }
-}
-
-// Match core's 0.25em space after a comma instead of the normal 8px gap
-// between separate metadata groups.
-.topic-list .link-bottom-line:has(> .badge-category__wrapper ~ .discourse-tags li) { column-gap: 0.25em; }
-
-// The mobile label row uses an inline category margin rather than a flex gap.
-.mobile-view .topic-item-stats__category-tags > .badge-category__wrapper:has(~ .discourse-tags li) { margin-inline-end: 0.25em; }
-.svdex-home-discussion :is(.link-bottom-line, .topic-item-stats__category-tags, .bottom-row) > .badge-category__wrapper:has(~ .discourse-tags li) .badge-category__name::after { content: none; }
-
-// Topic headers wrap tags in an extra native container, so share the same
-// category-to-first-tag punctuation there too.
-#topic-title .topic-category:has(.discourse-tags li) > .badge-category__wrapper .badge-category__name::after { content: ","; }
-
-// One complete fact per line, with funding followed by the instrument terms.
-// Use the same native topic-list type and spacing as neighboring stats.
-.desktop-view {
-  .svdex-home-offer-heading,
-  .svdex-home-offer-details { width: 190px; text-align: left; }
-  .svdex-home-offer-details { font-size: var(--d-topic-list-data-font-size); }
-
-}
-
-// Desktop offering previews show only the summary; figures live in the column.
-// Limit the cell's intrinsic width so long metadata cannot stretch the table.
-.desktop-view .svdex-home-listing {
-  td.main-link { max-width: 0; }
-  .svdex-home-listing-preview {
-    display: block;
-    > br { display: none; }
-    > .svdex-home-listing-summary,
-    > .svdex-home-listing-secondary,
-    &.svdex-home-listing-secondary {
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
+.svdex-discussion-topics .topic-list-item.category-discussion .badge-category__wrapper { display: none; }
 
 // Hide the native visit boundary without changing visit tracking or unread counts.
 .topic-list {
   .topic-list-item-separator { display: none; }
   > .topic-list-body > .topic-list-item.last-visit { border-bottom: 1px solid var(--content-border-color); }
+}
+
+// Keep topic metadata consistent between Updates, threads and their recommendations.
+:is(.category-topics, .svdex-updates-topic) {
+  .topic-header-extra .list-tags,
+  .more-topics__container .topic-list-item .discourse-tags { display: none; }
+}
+
+.category-topics {
+  .topic-list-item.category-topics .discourse-tags,
+  .list-controls .tag-drop { display: none; }
+}
+
+.svdex-updates-page .list-controls .navigation-container {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  > .category-breadcrumb { display: none; }
+  > #navigation-bar { flex: 0 0 auto; padding-block: 2px; }
+  > .navigation-controls { flex: 0 0 auto; margin-inline-start: auto; }
+}
+
+.mobile-view .svdex-updates-page .list-controls .navigation-container > #navigation-bar {
+  margin-inline-start: 0;
+}
+
+.svdex-updates-page .top-lists { display: none; }
+
+.topic-list :is(.svdex-updates-activity-header, .svdex-event-fact-header) {
+  font-size: var(--font-down-1);
+}
+
+.topic-list.svdex-issuer-updates-list {
+  --title-color--read: var(--title-color);
+  --topic-title-font-weight--visited: var(--topic-title-font-weight);
+  --topic-list-item-background-color--visited: var(--topic-list-item-background-color);
+}
+
+.topic-list.svdex-updates-list {
+  .topic-list-item .discourse-tags,
+  .topic-status.--bookmarked,
+  .link-bottom-line > .badge-category__wrapper,
+  .topic-item-stats__category-tags,
+  .list-vote-count { display: none; }
+
+  :is(.svdex-updates-activity-header, .svdex-updates-activity-cell) {
+    inline-size: 6rem;
+    text-align: end;
+    vertical-align: middle;
+  }
+
+  .svdex-updates-activity-header {
+    padding-block: var(--space-1);
+  }
+
+  .svdex-updates-activity-header .btn {
+    min-block-size: 1.75rem;
+    padding-inline: 0;
+    column-gap: var(--space-1);
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .svdex-updates-activity {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
+    color: var(--primary-high);
+    font-size: var(--font-0);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-inline-end: var(--space-1);
+      color: inherit;
+      &:hover { color: var(--tertiary); }
+    }
+
+    .d-icon { font-size: .85em; }
+  }
+}
+
+.mobile-view .svdex-updates-list .topic-list-item > .topic-list-data > .pull-left {
+  flex: 0 0 2.25rem;
+
+  img.avatar { inline-size: 2.25rem; block-size: 2.25rem; }
+}
+
+.mobile-view .svdex-updates-list .topic-item-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2.625rem, max-content);
+  align-items: start;
+  column-gap: var(--space-2);
+  margin-inline-start: calc(2.25rem + var(--space-2));
+
+  > .main-link {
+    grid-column: 1;
+    grid-row: 1;
+    inline-size: auto;
+    min-inline-size: 0;
+
+    .raw-topic-link { font-size: 1rem; line-height: 1.25; }
+  }
+
+  .topic-excerpt {
+    display: -webkit-box;
+    inline-size: 100%;
+    margin-block-start: var(--space-1);
+    overflow: hidden;
+    color: var(--primary-high);
+    font-size: var(--font-down-1-rem, .875rem);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  > :is(.pull-right, .topic-item-stats) { display: none; }
+
+  .svdex-updates-mobile-activity {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+
+    .svdex-updates-activity {
+      gap: 2px;
+      font-size: var(--font-down-1);
+
+      a { margin-inline-end: 0; }
+    }
+  }
+}
+
+.mobile-view .svdex-updates-list .topic-list-item.pinned .topic-excerpt { display: none; }
+
+.mobile-view .svdex-updates-list.svdex-issuer-updates-list {
+  .topic-list-item > .topic-list-data > .pull-left { display: none; }
+  .topic-item-metadata { margin-inline-start: 0; }
 }

@@ -12,10 +12,3 @@ contracts.fetch("files").each do |entry|
   end
   puts "PASS reviewed upstream contract: #{entry.fetch('integration')}"
 end
-normalize = ->(text) do
-  text.lines.reject { |line| line.strip.start_with?("//") || line.include?('import DiscussionChatNavigation from') || line.strip == "<DiscussionChatNavigation />" }.join.gsub(/\s+/, "")
-end
-native = Rails.root.join("plugins/chat/assets/javascripts/discourse/templates/chat.gjs").read
-ours = File.read("/tmp/miscdex-interface/javascripts/discourse/templates/svdex-chat.gjs")
-raise "Chat shell diverges beyond the reviewed Discussions toolbar insertion" unless normalize.call(native) == normalize.call(ours)
-puts "PASS custom Chat shell matches native shell except the Discussions toolbar"

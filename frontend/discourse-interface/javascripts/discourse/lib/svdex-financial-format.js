@@ -54,7 +54,13 @@ export function usdCentsInput(value) {
 // through a floating-point dollar value. BigInt formats the whole dollars;
 // locale-derived decimal/digit parts carry the exact remaining cents.
 export function formatUsdCents(value, locale) {
-  const text = usdCentsInput(value);
+  let text = usdCentsInput(value);
+  // Aggregates may exceed JavaScript's safe integer range even when every
+  // individual indication fits. The board transmits those totals as strings.
+  if (typeof value === "string" && /^(0|[1-9]\d*)$/.test(value)) {
+    const digits = value.padStart(3, "0");
+    text = `${digits.slice(0, -2)}.${digits.slice(-2)}`.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  }
   if (!text) return "—";
   const [whole, fraction] = text.split(".");
   const format = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });

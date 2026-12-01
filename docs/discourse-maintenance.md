@@ -1,8 +1,7 @@
 # Discourse maintenance
 
-Current guidance. See the [active engineering findings](engineering-review-2026-11-19.md)
-for confirmed problems, fixes and remaining work. Earlier reviews are
-[archived](history/discourse-maintenance-2026-11-15-17.md).
+See the [review backlog](review-backlog.md) for open work and the
+[archive](history/README.md) for earlier reviews.
 
 ## Runtime boundaries
 
@@ -99,94 +98,22 @@ financial intake flags separate from presentation release. Native users, groups,
 topics, fields, indications and bids all belong to ordinary Discourse backups;
 there is no separate browser or external database to maintain for this feature.
 
+## Directory and financial code
 
-## Directory layout and shared controls
+The [directory components](../frontend/discourse-interface/javascripts/discourse/components/)
+own layout and filter presentation. The [directory query](../deploy/discourse/plugins/discourse-svdex/lib/discourse_svdex/company_directory.rb)
+owns filtering, counts and permission scope. Use typed bulk custom-field reads
+for page facts. Keep partial batch results separate from the user's editable
+custom-field cache. Measure a real directory request before changing query strategy.
 
-The Companies/Funds table now declares its identity track directly:
-`minmax(24em, 4fr)`, followed by one track per directory fact. The identity width
-keeps the native username-plus-one-statistic allocation (about 380px at the
-reviewed desktop width); the table no longer mounts an invisible Users table,
-removes duplicate IDs or observes its layout. Native `DResponsiveTable` still
-owns the responsive breakpoint and stacked mobile rows. Financial tracks retain
-their intrinsic header widths and existing horizontal overflow behavior.
-
-`svdex-filter-trigger` is a small presentation component for directory and modal
-filter buttons. Pages still own their filter state, available choices, dialogs
-and focus restoration. Do not turn this into a generic toolbar framework or move
-permission decisions into it. Native SelectKit filter dropdowns remain native.
-
-`formatUsdAmount` formats typed, nonnegative integer-dollar facts and explicit
-integer-cent totals; missing/invalid values stay undisclosed instead of becoming
-zero. The same directory facts feed profile summaries. Authored offering terms
-remain free-form: qualified amounts, currencies and ranges must not be silently
-converted to exact numeric facts. This change does not migrate stored data or
-change bid/interest validation, consent, aggregation or visibility.
-
-### Release and data-model decisions
-
-Keep the current release gates: native checks, the matching staging source tree,
-then production. Repeated source checks cost seconds; full Discourse rebuilds
-cost most of the time. Skipping checks would not meaningfully improve ordinary
-UI iteration, which now uses the local warm theme watcher. A theme-only release
-path would need an explicit plugin/core/theme compatibility manifest, atomic
-paired updates and rollback tests. Defer that additional deployment mode until
-release timings justify maintaining it; do not infer safety from changed paths.
-
-Keep account-backed organization profiles and native custom fields. Financial
-submissions already have typed cents, foreign keys and server-side checks. A
-migration of authored offering text needs a separate schema and authoring
-workflow decision, rather than guessing numeric values during this cleanup.
-Profile visibility-aware directory queries with representative data before adding
-caches or denormalized tables; no large-directory throughput claim is established.
-
-## Directory query boundaries
-
-Directory search now narrows the candidate relation before Ruby profile visibility
-checks. Those checks still precede native counts, sorting and pagination. People
-organization filters resolve only the requested organization. Classification
-exclusions remain SQL subqueries instead of materialized arrays of every ID.
-
-Company/Fund fact population, location options and People/Users organization
-references use native `User.custom_fields_for_ids` for typed batch reads. Loading
-`user_custom_fields` as an Active Record association does **not** preload native
-`user.custom_fields`. Keep the bulk results local; do not replace a User's editable
-field cache with a partial preload proxy. Fund classification and offering category
-URLs are also loaded once per fact batch. No visitor-permission cache is added.
-
-The bounded query-cost check uses transaction-scoped records, cold associations
-and disabled SQL caching. In the reviewed local scenario, company fact population
-changed from 14 queries for one row / 42 for eight rows to 15 / 15. This measures
-fact loading, not complete HTTP latency or large-catalog capacity. The check also
-ensures a username search does not check every unrelated profile. Full unfiltered
-catalog visibility and association-option scans still exist; do not claim those
-have become constant-time queries.
-
-The remaining identity DOM adapter is intentional: native `DUserInfo` hardcodes
-user-card attributes on its identity links and exposes no per-instance summary
-link/no-card option. Keep the tiny scoped adapter rather than copying its whole
-markup. Its native source is now checked during upgrades, alongside native
-profile visibility, directory query ordering and custom-field decoding. Existing
-Chat shell, composer and navigation contracts remain in place.
-
-### Financial field boundaries
-
-| Facts | Storage / interpretation |
+| Field | Meaning |
 | --- | --- |
-| Company funding, last valuation, fund AUM and fund size | Typed whole USD integers; AUM and fundraising target remain distinct |
-| Offering post-money valuation | Positive whole USD integer; not a SAFE cap |
-| Other authored offering terms | Bounded text preserving currency, ranges and qualifications; instrument-specific display does not erase hidden values |
-| Interest and bids | Validated positive integer USD cents, separate consent/state/visibility rules |
-| Personal net worth | Sourced text/range with date and basis; never inferred from company valuation |
+| Company funding and valuation, fund AUM and fund size | Whole USD. Fund size, assets under management and fundraising targets are distinct. |
+| Offering post-money valuation | Positive whole USD. A valuation cap is a different term. |
+| Other authored offering terms | Bounded text. Preserve currency, ranges and qualifications. |
+| Interest and bid amounts | Positive USD cents. Each workflow owns its consent, state and visibility rules. |
+| Personal net worth | Sourced estimate with date and basis. |
 
-Reviewed composer field limits, instrument choices, directory ranges and existing
-native validation/serialization checks. No schema migration or conversion of
-free-form offering text is justified by this review.
-
-### CI preparation
-
-The successful tooling PR's native run took about 19 minutes: fresh forum setup
-6m45s, native checks 4m17s, browser preparation 4m47s, browser checks 2m46s, plus
-small checkout/report steps. Browser preparation now overlaps forum setup; both
-must succeed before native/browser checks proceed. This removes serial waiting,
-not test coverage. Actual savings depend on runner resources and download speeds.
-No Docker-image cache, shared production data or deployment credentials are added.
+The [product and code map](product.md) points to the account-backed directory and
+the local independent-profile experiment. The [backlog](review-backlog.md)
+records open migration choices.
